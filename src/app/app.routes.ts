@@ -1,0 +1,90 @@
+import { Routes } from '@angular/router';
+
+export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+  {
+    path: 'dashboard',
+    loadComponent: () =>
+      import('./features/dashboard/dashboard.component').then(
+        (m) => m.DashboardComponent
+      ),
+  },
+  {
+    path: 'projects',
+    loadComponent: () =>
+      import('./features/projects/projects.component').then(
+        (m) => m.ProjectsComponent
+      ),
+  },
+  {
+    path: 'visual-workspace',
+    loadComponent: () =>
+      import('./features/visual-workspace/visual-workspace.component').then(
+        (m) => m.VisualWorkspaceComponent
+      ),
+  },
+  {
+    path: 'lifecycle-manager',
+    loadComponent: () =>
+      import('./features/lifecycle-manager/lifecycle-manager.component').then(
+        (m) => m.LifecycleManagerComponent
+      ),
+  },
+  {
+    path: 'timeline-planner',
+    loadComponent: () =>
+      import('./features/timeline-planner/timeline-planner.component').then(
+        (m) => m.TimelinePlannerComponent
+      ),
+  },
+  {
+    path: 'dependency-explorer',
+    loadComponent: () =>
+      import('./features/dependency-explorer/dependency-explorer.component').then(
+        (m) => m.DependencyExplorerComponent
+      ),
+  },
+  {
+    path: 'scenario-lab',
+    loadComponent: () =>
+      import('./features/scenario-lab/scenario-lab.component').then(
+        (m) => m.ScenarioLabComponent
+      ),
+  },
+  {
+    path: 'resource-planner',
+    loadComponent: () =>
+      import('./features/resource-planner/resource-planner.component').then(
+        (m) => m.ResourcePlannerComponent
+      ),
+  },
+  {
+    path: 'risk-analysis',
+    loadComponent: () =>
+      import('./features/risk-analysis/risk-analysis.component').then(
+        (m) => m.RiskAnalysisComponent
+      ),
+  },
+  {
+    path: 'process-intelligence',
+    loadComponent: () =>
+      import('./features/process-intelligence/process-intelligence.component').then(
+        (m) => m.ProcessIntelligenceComponent
+      ),
+  },
+  {
+    path: 'reports',
+    loadComponent: () =>
+      import('./features/reports/reports.component').then(
+        (m) => m.ReportsComponent
+      ),
+  },
+  {
+    path: 'settings',
+    loadComponent: () =>
+      import('./features/settings/settings.component').then(
+        (m) => m.SettingsComponent
+      ),
+  },
+  { path: '**', redirectTo: 'dashboard' },
+];

@@ -1,0 +1,47 @@
+import { Injectable, signal } from '@angular/core';
+import { AppPreferences } from '../models/project.model';
+
+const PREFS_KEY = 'flowpart.preferences.v1';
+
+const DEFAULT_PREFS: AppPreferences = {
+  sidebarCollapsed: false,
+  dismissedWelcomeBanner: false,
+  lastActiveProjectId: null,
+  backupReminderIntervalDays: 7,
+  lastBackupAt: null,
+  compactDensity: false,
+};
+
+@Injectable({ providedIn: 'root' })
+export class PreferencesService {
+  readonly prefs = signal<AppPreferences>(this.loadFromStorage());
+
+  private loadFromStorage(): AppPreferences {
+    try {
+      const raw = localStorage.getItem(PREFS_KEY);
+      if (!raw) return { ...DEFAULT_PREFS };
+      const parsed = JSON.parse(raw) as Partial<AppPreferences>;
+      return { ...DEFAULT_PREFS, ...parsed };
+    } catch {
+      return { ...DEFAULT_PREFS };
+    }
+  }
+
+  update(patch: Partial<AppPreferences>): void {
+    const next = { ...this.prefs(), ...patch };
+    this.prefs.set(next);
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors on lightweight preferences
+    }
+  }
+
+  toggleSidebar(): void {
+    this.update({ sidebarCollapsed: !this.prefs().sidebarCollapsed });
+  }
+
+  recordBackupTimestamp(): void {
+    this.update({ lastBackupAt: new Date().toISOString() });
+  }
+}
