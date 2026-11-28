@@ -37,10 +37,8 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
       @if (activeProject(); as proj) {
         <div class="fp-page-header">
           <div>
-            <h1 class="fp-page-title">Risk Analysis & Probability-Impact Matrix</h1>
-            <p class="fp-page-desc">
-              Configurable scoring scales, risk heatmap, high-priority exposure detection, trend tracking, and task/milestone mapping.
-            </p>
+            <h1 class="fp-page-title">Risk Analysis</h1>
+            <p class="fp-page-desc">List what could go wrong, rank it by likelihood and impact, and link it to tasks.</p>
           </div>
           <div class="d-flex flex-wrap gap-2">
             <button type="button" class="fp-btn" (click)="scaleConfigOpen.set(!scaleConfigOpen())">
@@ -120,7 +118,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 </div>
                 <div class="fp-kpi-meta">Score ≥ {{ riskData().scale.highThreshold }}</div>
               </div>
-              <div class="fp-kpi-icon" style="background: var(--fp-danger-soft); color: var(--fp-danger)">
+              <div class="fp-kpi-icon tone-danger">
                 <app-icon name="flame" [size]="18" />
               </div>
             </div>
@@ -132,7 +130,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 <div class="fp-kpi-value">{{ riskData().totalRiskExposure }}</div>
                 <div class="fp-kpi-meta">Sum of active P × I</div>
               </div>
-              <div class="fp-kpi-icon" style="background: var(--fp-warning-soft); color: var(--fp-warning)">
+              <div class="fp-kpi-icon tone-warning">
                 <app-icon name="bar-chart-3" [size]="18" />
               </div>
             </div>

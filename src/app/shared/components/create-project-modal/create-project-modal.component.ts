@@ -1,14 +1,17 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { format } from 'date-fns';
 import { PriorityLevel } from '../../../core/models/project.model';
+import { PreferencesService } from '../../../core/services/preferences.service';
 import { ProjectStateService } from '../../../core/services/project-state.service';
 import {
   PROJECT_TEMPLATES,
   ProjectTemplateMeta,
 } from '../../../core/utilities/project-templates.util';
 import { IconComponent } from '../icon/icon.component';
+
+type TemplateTab = 'student' | 'work' | 'project';
 
 @Component({
   selector: 'app-create-project-modal',
@@ -21,8 +24,8 @@ import { IconComponent } from '../icon/icon.component';
         <div class="fp-modal fp-modal-lg" (click)="$event.stopPropagation()">
           <div class="fp-modal-header">
             <div>
-              <h3 class="fp-section-title" style="font-size: 16px">Create Structured Project</h3>
-              <p class="fp-subtitle">Select an industry blueprint or start blank — stored 100% locally in your browser.</p>
+              <h3 class="fp-section-title" style="font-size: 16px">Create a project</h3>
+              <p class="fp-subtitle">Pick a ready-made plan or start blank. Everything is saved in your browser.</p>
             </div>
             <button type="button" class="fp-btn fp-btn-icon" (click)="state.closeCreateProjectModal()" aria-label="Close">
               <app-icon name="x" [size]="16" />
@@ -30,9 +33,14 @@ import { IconComponent } from '../icon/icon.component';
           </div>
 
           <div class="fp-modal-body">
-            <label class="fp-label mb-2">1. Choose Project Template</label>
+            <label class="fp-label mb-2">1. Choose a starting point</label>
+            <div class="fp-tabs mb-3" role="tablist" aria-label="Template groups">
+              @for (t of tabs; track t.id) {
+                <button type="button" role="tab" class="fp-tab" [class.active]="tab() === t.id" [attr.aria-selected]="tab() === t.id" (click)="setTab(t.id)">{{ t.label }}</button>
+              }
+            </div>
             <div class="row g-2 mb-4">
-              @for (tpl of templates; track tpl.id) {
+              @for (tpl of visibleTemplates(); track tpl.id) {
                 <div class="col-12 col-md-6">
                   <button
                     type="button"
@@ -66,28 +74,28 @@ import { IconComponent } from '../icon/icon.component';
               }
             </div>
 
-            <label class="fp-label mb-2">2. Project Details</label>
+            <label class="fp-label mb-2">2. Details</label>
             <div class="row g-3">
               <div class="col-12 col-md-7">
-                <label class="fp-label">Project Name</label>
+                <label class="fp-label">Name</label>
                 <input
                   type="text"
                   class="fp-input"
                   [(ngModel)]="projectName"
-                  placeholder="e.g., Enterprise Platform Migration"
+                  placeholder="Leave blank to use the template name"
                 />
               </div>
               <div class="col-12 col-md-5">
-                <label class="fp-label">Project Owner / Lead</label>
+                <label class="fp-label">Your name</label>
                 <input
                   type="text"
                   class="fp-input"
                   [(ngModel)]="owner"
-                  placeholder="e.g., Elena Vance"
+                  placeholder="Optional"
                 />
               </div>
               <div class="col-12 col-md-6">
-                <label class="fp-label">Start Date</label>
+                <label class="fp-label">Starts on</label>
                 <input type="date" class="fp-input" [(ngModel)]="startDate" />
               </div>
               <div class="col-12 col-md-6">
@@ -100,12 +108,12 @@ import { IconComponent } from '../icon/icon.component';
                 </select>
               </div>
               <div class="col-12">
-                <label class="fp-label">Description (Optional)</label>
+                <label class="fp-label">Notes (optional)</label>
                 <textarea
                   class="fp-textarea"
                   style="min-height: 62px"
                   [(ngModel)]="description"
-                  placeholder="Leave blank to use template description, or enter custom scope..."
+                  placeholder="What is this project about?"
                 ></textarea>
               </div>
             </div>
@@ -114,7 +122,7 @@ import { IconComponent } from '../icon/icon.component';
           <div class="fp-modal-footer justify-content-between">
             <div class="d-flex align-items-center gap-2" style="font-size: 12px; color: var(--fp-text-secondary)">
               <app-icon name="hard-drive" [size]="14" />
-              <span>Persisted locally in IndexedDB</span>
+              <span>Saved in this browser only</span>
             </div>
             <div class="d-flex align-items-center gap-2">
               <button type="button" class="fp-btn" (click)="state.closeCreateProjectModal()">
@@ -127,7 +135,7 @@ import { IconComponent } from '../icon/icon.component';
                 (click)="submitCreate('workspace')"
               >
                 <app-icon name="plus" [size]="15" />
-                <span>Create & Open Workspace</span>
+                <span>Create project</span>
               </button>
             </div>
           </div>
@@ -146,8 +154,8 @@ import { IconComponent } from '../icon/icon.component';
         transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
       }
       .fp-tpl-card:hover {
-        border-color: var(--fp-border-strong);
-        background: var(--fp-bg-secondary);
+        border-color: var(--fp-primary-border);
+        background: var(--fp-bg-hover);
       }
       .fp-tpl-card.selected {
         border-color: var(--fp-primary);
@@ -171,8 +179,21 @@ export class CreateProjectModalComponent {
   readonly state = inject(ProjectStateService);
   private readonly router = inject(Router);
 
+  private readonly prefs = inject(PreferencesService);
+
   readonly templates = PROJECT_TEMPLATES;
-  readonly selectedTemplateId = signal<string>('software-dev');
+  readonly tabs: { id: TemplateTab; label: string }[] = [
+    { id: 'student', label: 'For students' },
+    { id: 'work', label: 'For work' },
+    { id: 'project', label: 'Full projects' },
+  ];
+  readonly tab = signal<TemplateTab>('student');
+  readonly visibleTemplates = computed(() =>
+    this.templates.filter((t) =>
+      this.tab() === 'project' ? t.audience === 'project' || t.audience === 'blank' : t.audience === this.tab()
+    )
+  );
+  readonly selectedTemplateId = signal<string>('student-assignment');
   readonly creating = signal<boolean>(false);
 
   projectName = '';
@@ -180,6 +201,38 @@ export class CreateProjectModalComponent {
   startDate = format(new Date(), 'yyyy-MM-dd');
   priority: PriorityLevel = 'high';
   description = '';
+
+  constructor() {
+    // Every time the dialog opens, start on the tab and template that suit the person (or the one requested).
+    effect(() => {
+      if (!this.state.createProjectModalOpen()) return;
+      const requested = this.state.createProjectPreselect();
+      untracked(() => this.applyOpenState(requested));
+    });
+  }
+
+  setTab(tab: TemplateTab): void {
+    this.tab.set(tab);
+    const first = this.visibleTemplates()[0];
+    if (first && !this.visibleTemplates().some((t) => t.id === this.selectedTemplateId())) {
+      this.selectedTemplateId.set(first.id);
+    }
+  }
+
+  private applyOpenState(requested: string | null): void {
+    const meta = requested ? this.templates.find((t) => t.id === requested) : undefined;
+    if (meta) {
+      this.tab.set(meta.audience === 'student' || meta.audience === 'work' ? meta.audience : 'project');
+      this.selectedTemplateId.set(meta.id);
+      return;
+    }
+    const audience = this.prefs.prefs().audience;
+    const tab: TemplateTab = audience === 'work' ? 'work' : audience === 'manager' ? 'project' : 'student';
+    this.tab.set(tab);
+    this.selectedTemplateId.set(
+      tab === 'work' ? 'work-weekly-plan' : tab === 'project' ? 'general-project' : 'student-assignment'
+    );
+  }
 
   selectTemplate(tpl: ProjectTemplateMeta): void {
     this.selectedTemplateId.set(tpl.id);
@@ -199,7 +252,8 @@ export class CreateProjectModalComponent {
       this.description = '';
       this.state.closeCreateProjectModal();
       if (openTarget === 'workspace') {
-        await this.router.navigate(['/visual-workspace']);
+        const simple = this.prefs.prefs().experienceMode === 'simple' || this.tab() !== 'project';
+        await this.router.navigate([simple ? '/my-tasks' : '/visual-workspace']);
       }
     } finally {
       this.creating.set(false);

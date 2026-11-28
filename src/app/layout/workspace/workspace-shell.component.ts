@@ -4,8 +4,12 @@ import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { ExportService } from '../../core/services/export.service';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { ProjectStateService } from '../../core/services/project-state.service';
+import { ReminderService } from '../../core/services/reminder.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { CreateProjectModalComponent } from '../../shared/components/create-project-modal/create-project-modal.component';
+import { HelpPanelComponent } from '../../shared/components/help-panel/help-panel.component';
+import { OnboardingComponent } from '../../shared/components/onboarding/onboarding.component';
+import { TaskDrawerComponent } from '../../shared/components/task-drawer/task-drawer.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { ToastContainerComponent } from '../../shared/components/toast-container/toast-container.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
@@ -21,6 +25,9 @@ import { TopbarComponent } from '../topbar/topbar.component';
     CreateProjectModalComponent,
     ConfirmDialogComponent,
     ToastContainerComponent,
+    HelpPanelComponent,
+    TaskDrawerComponent,
+    OnboardingComponent,
     IconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,7 +42,7 @@ import { TopbarComponent } from '../topbar/topbar.component';
             <div class="d-flex align-items-center gap-2">
               <app-icon name="hard-drive-download" [size]="15" />
               <span>
-                <strong>Local Browser Storage Notice:</strong> Project models live in this browser's IndexedDB and are not cloud-synced. Download a local backup periodically.
+                <strong>Keep your work safe:</strong> everything is saved in this browser only. Download a backup file now and then.
               </span>
             </div>
             <div class="d-flex align-items-center gap-2">
@@ -57,6 +64,9 @@ import { TopbarComponent } from '../topbar/topbar.component';
 
     <app-create-project-modal />
     <app-confirm-dialog />
+    <app-help-panel />
+    <app-task-drawer />
+    <app-onboarding />
     <app-toast-container />
   `,
   styles: [
@@ -65,7 +75,8 @@ import { TopbarComponent } from '../topbar/topbar.component';
         display: flex;
         min-height: 100vh;
         width: 100%;
-        background: var(--fp-bg-secondary);
+        background: #FFFFFF;
+        position: relative;
       }
       .fp-main-column {
         flex: 1;
@@ -74,9 +85,12 @@ import { TopbarComponent } from '../topbar/topbar.component';
         flex-direction: column;
       }
       .fp-backup-strip {
-        background: rgba(79, 6, 6, 0.05);
-        border-bottom: 1px solid var(--fp-primary-border);
-        padding: 8px 22px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid var(--fp-primary-border);
+        border-radius: 14px;
+        box-shadow: var(--fp-shadow-elev-1);
+        margin: 12px 16px 0;
+        padding: 9px 16px;
         font-size: 12.5px;
         color: var(--fp-text-primary);
         display: flex;
@@ -87,7 +101,7 @@ import { TopbarComponent } from '../topbar/topbar.component';
       }
       .fp-content-area {
         flex: 1;
-        padding: 22px 24px 32px;
+        padding: 24px 28px 40px;
         min-width: 0;
       }
       @media (max-width: 768px) {
@@ -102,6 +116,8 @@ export class WorkspaceShellComponent {
   readonly state = inject(ProjectStateService);
   readonly prefs = inject(PreferencesService);
   private readonly exportService = inject(ExportService);
+  /** Created here so the once-a-day reminder starts with the app. */
+  readonly reminders = inject(ReminderService);
 
   readonly showBackupReminder = computed(() => {
     if (this.state.projects().length === 0) return false;

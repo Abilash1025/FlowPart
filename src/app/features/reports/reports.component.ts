@@ -23,10 +23,8 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
   template: `
     <div class="fp-page-header">
       <div>
-        <h1 class="fp-page-title">Reports, Exports & Project Restore</h1>
-        <p class="fp-page-desc">
-          Generate executive PDF project dossiers, export CSV/JSON/SVG/PNG artefacts, or restore project models from JSON files.
-        </p>
+        <h1 class="fp-page-title">Reports and Backups</h1>
+        <p class="fp-page-desc">Download a polished PDF report, spreadsheets and diagram images, or restore a project from a file.</p>
       </div>
       <div class="d-flex flex-wrap gap-2">
         <label class="fp-btn m-0" style="cursor: pointer">
@@ -142,28 +140,28 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
           <div class="fp-card-body">
             <div class="row g-3 mb-4">
               <div class="col-6 col-md-3">
-                <div class="p-3 rounded" style="background: var(--fp-bg-secondary)">
+                <div class="p-3 rounded" style="border: 1px solid var(--fp-border)">
                   <div style="font-size: 11.5px; color: var(--fp-text-secondary)">CPM Completion</div>
                   <div class="fw-bold" style="font-size: 17px">{{ reportMetrics().cpm.estimatedCompletionDate }}</div>
                   <div style="font-size: 11.5px; color: var(--fp-primary)">{{ reportMetrics().cpm.criticalNodeIds.length }} critical tasks</div>
                 </div>
               </div>
               <div class="col-6 col-md-3">
-                <div class="p-3 rounded" style="background: var(--fp-bg-secondary)">
+                <div class="p-3 rounded" style="border: 1px solid var(--fp-border)">
                   <div style="font-size: 11.5px; color: var(--fp-text-secondary)">WBS Completion</div>
                   <div class="fw-bold" style="font-size: 17px">{{ reportMetrics().avgCompletion }}%</div>
                   <div style="font-size: 11.5px; color: var(--fp-text-secondary)">{{ proj.tasks.length }} tasks • {{ proj.milestones.length }} milestones</div>
                 </div>
               </div>
               <div class="col-6 col-md-3">
-                <div class="p-3 rounded" style="background: var(--fp-bg-secondary)">
+                <div class="p-3 rounded" style="border: 1px solid var(--fp-border)">
                   <div style="font-size: 11.5px; color: var(--fp-text-secondary)">Resource Utilisation</div>
                   <div class="fw-bold" style="font-size: 17px">{{ reportMetrics().resources.averageUtilisationPercent }}%</div>
                   <div style="font-size: 11.5px; color: var(--fp-warning)">{{ reportMetrics().resources.overallocatedCount }} overallocated</div>
                 </div>
               </div>
               <div class="col-6 col-md-3">
-                <div class="p-3 rounded" style="background: var(--fp-bg-secondary)">
+                <div class="p-3 rounded" style="border: 1px solid var(--fp-border)">
                   <div style="font-size: 11.5px; color: var(--fp-text-secondary)">Risk Exposure</div>
                   <div class="fw-bold" style="font-size: 17px">{{ reportMetrics().risks.totalRiskExposure }} pts</div>
                   <div style="font-size: 11.5px; color: var(--fp-danger)">{{ reportMetrics().risks.highPriorityRisks.length }} high-priority</div>
@@ -193,7 +191,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                       [attr.width]="(820 / (proj.phases.length || 1)) - 12"
                       height="64"
                       rx="8"
-                      fill="#FAF9F9"
+                      fill="#FFFFFF"
                       [attr.stroke]="ph.color || '#4F0606'"
                       stroke-width="1.5"
                     />
@@ -254,13 +252,23 @@ export class ReportsComponent {
   exportRoadmapSvg(): void {
     const svg = this.roadmapSvgRef?.nativeElement;
     const p = this.activeProject();
-    if (svg && p) this.exportService.exportSvgElement(svg, `${p.name}-roadmap`);
+    if (svg && p) {
+      this.exportService.exportSvgElement(svg, `${p.name}-roadmap`, {
+        title: p.name,
+        subtitle: 'Phase and milestone roadmap',
+      });
+    }
   }
 
   exportRoadmapPng(): void {
     const svg = this.roadmapSvgRef?.nativeElement;
     const p = this.activeProject();
-    if (svg && p) this.exportService.exportSvgAsPng(svg, `${p.name}-roadmap`, 920, 165);
+    if (svg && p) {
+      this.exportService.exportSvgAsPng(svg, `${p.name}-roadmap`, {
+        title: p.name,
+        subtitle: 'Phase and milestone roadmap',
+      });
+    }
   }
 
   async onImportJson(event: Event): Promise<void> {

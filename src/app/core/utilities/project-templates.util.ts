@@ -7,6 +7,12 @@ import {
   Project,
   ProjectCategory,
 } from '../models/project.model';
+import {
+  isSimpleTemplate,
+  populateSimpleTemplate,
+  SIMPLE_TEMPLATE_META,
+  TemplateAudience,
+} from './simple-templates.util';
 import { syncWorkspaceFromProject } from './workspace-sync.util';
 
 export interface ProjectTemplateMeta {
@@ -16,9 +22,12 @@ export interface ProjectTemplateMeta {
   summary: string;
   icon: string;
   highlights: string[];
+  /** Who the template is written for. Used to group templates in the create dialog. */
+  audience: TemplateAudience;
 }
 
 export const PROJECT_TEMPLATES: ProjectTemplateMeta[] = [
+  ...SIMPLE_TEMPLATE_META,
   {
     id: 'software-dev',
     name: 'Software Development',
@@ -26,6 +35,7 @@ export const PROJECT_TEMPLATES: ProjectTemplateMeta[] = [
     summary: 'Full-cycle platform engineering model with architecture gates, parallel API/UI streams, QA validation, and release milestones.',
     icon: 'code-2',
     highlights: ['4 Phases & 9 Tasks', 'SDLC Approval Gates', 'Critical Path & Risks'],
+    audience: 'project',
   },
   {
     id: 'business-process',
@@ -34,6 +44,7 @@ export const PROJECT_TEMPLATES: ProjectTemplateMeta[] = [
     summary: 'Enterprise operational rollout covering discovery, SOP redesign, compliance review, pilot validation, and change adoption.',
     icon: 'workflow',
     highlights: ['4 Phases & 8 Tasks', 'Governance Lifecycle', 'Cross-Dept Resources'],
+    audience: 'project',
   },
   {
     id: 'product-launch',
@@ -42,6 +53,7 @@ export const PROJECT_TEMPLATES: ProjectTemplateMeta[] = [
     summary: 'Coordinated GTM programme linking product readiness, pricing sign-off, enablement collateral, beta cohort, and launch day.',
     icon: 'rocket',
     highlights: ['4 Phases & 8 Tasks', 'Launch Gate Readiness', 'GTM Deliverables'],
+    audience: 'project',
   },
   {
     id: 'infra-deployment',
@@ -50,6 +62,7 @@ export const PROJECT_TEMPLATES: ProjectTemplateMeta[] = [
     summary: 'Zero-downtime cloud & network cutover plan with security hardening, failover rehearsal, and production cutover checkpoints.',
     icon: 'server',
     highlights: ['4 Phases & 8 Tasks', 'CAB Checkpoints', 'High-Impact Risk Matrix'],
+    audience: 'project',
   },
   {
     id: 'general-project',
@@ -58,6 +71,7 @@ export const PROJECT_TEMPLATES: ProjectTemplateMeta[] = [
     summary: 'Balanced, versatile WBS structure suitable for cross-functional initiatives, consulting engagements, and strategic programmes.',
     icon: 'briefcase',
     highlights: ['3 Phases & 6 Tasks', 'Standard Stage-Gate', 'Balanced Resource Pool'],
+    audience: 'project',
   },
   {
     id: 'blank',
@@ -66,6 +80,7 @@ export const PROJECT_TEMPLATES: ProjectTemplateMeta[] = [
     summary: 'Start with a clean slate and define custom phases, tasks, lifecycles, resources, and visual workspace diagrams from scratch.',
     icon: 'file-plus-2',
     highlights: ['Empty Canvas', 'Custom Structure', 'Full Flexibility'],
+    audience: 'blank',
   },
 ];
 
@@ -141,11 +156,14 @@ export function createProjectFromTemplate(
   }
 ): Project {
   const nowIso = new Date().toISOString();
+  const simple = isSimpleTemplate(templateId);
   const baseDate = overrides?.startDate
     ? new Date(overrides.startDate)
-    : subDays(new Date(), 10);
+    : simple
+      ? new Date()
+      : subDays(new Date(), 10);
 
-  if (templateId === 'blank') {
+  if (templateId === 'blank' || simple) {
     const emptyProj: Project = {
       id: uuidv4(),
       name: overrides?.name?.trim() || 'Untitled Project',
@@ -183,6 +201,16 @@ export function createProjectFromTemplate(
         panY: 40,
       },
     };
+    if (simple) {
+      const meta = PROJECT_TEMPLATES.find((tpl) => tpl.id === templateId);
+      const filled = populateSimpleTemplate(emptyProj, templateId, baseDate, overrides?.description);
+      const named: Project = {
+        ...filled,
+        name: overrides?.name?.trim() || meta?.name || filled.name,
+        owner: overrides?.owner?.trim() || 'Me',
+      };
+      return { ...named, workspace: syncWorkspaceFromProject(named) };
+    }
     return emptyProj;
   }
 

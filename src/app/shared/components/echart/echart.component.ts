@@ -11,6 +11,11 @@ import {
 } from '@angular/core';
 import * as echarts from 'echarts';
 import type { ECharts, EChartsOption } from 'echarts';
+import {
+  enhanceChartOptions,
+  FLOWPART_CHART_THEME,
+  registerFlowPartTheme,
+} from '../../charts/chart-theme';
 
 @Component({
   selector: 'app-echart',
@@ -45,15 +50,16 @@ export class EChartComponent implements AfterViewInit, OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['options'] && this.chartInstance) {
-      this.chartInstance.setOption(this.options(), { notMerge: true });
+      this.chartInstance.setOption(enhanceChartOptions(this.options()), { notMerge: true });
     }
   }
 
   private initChart(): void {
     const el = this.chartHost?.nativeElement;
     if (!el) return;
-    this.chartInstance = echarts.init(el);
-    this.chartInstance.setOption(this.options(), { notMerge: true });
+    registerFlowPartTheme();
+    this.chartInstance = echarts.init(el, FLOWPART_CHART_THEME);
+    this.chartInstance.setOption(enhanceChartOptions(this.options()), { notMerge: true });
 
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => {

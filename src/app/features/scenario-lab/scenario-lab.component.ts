@@ -157,7 +157,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                     <label class="fp-label">Active Scenario Assumptions</label>
                     <div class="d-flex flex-column gap-2 mb-3">
                       @for (mod of sc.assumptions; track mod.id) {
-                        <div class="p-2 rounded d-flex align-items-center justify-content-between gap-2" style="background: var(--fp-bg-secondary); font-size: 12px">
+                        <div class="p-2 rounded d-flex align-items-center justify-content-between gap-2" style="border: 1px solid var(--fp-border); font-size: 12px">
                           <span>
                             <span class="fp-badge fp-badge-primary me-1">{{ mod.type }}</span>
                             {{ mod.description }}

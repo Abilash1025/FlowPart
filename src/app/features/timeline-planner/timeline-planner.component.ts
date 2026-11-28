@@ -67,10 +67,8 @@ interface GanttRow {
       @if (activeProject(); as proj) {
         <div class="fp-page-header">
           <div>
-            <h1 class="fp-page-title">Timeline Planner (Gantt)</h1>
-            <p class="fp-page-desc">
-              Drag task bars horizontally to reschedule or drag the right edge handle to resize duration — changes update the core project model immediately.
-            </p>
+            <h1 class="fp-page-title">Timeline Planner</h1>
+            <p class="fp-page-desc">Drag a bar to move a task, or drag its right edge to change how long it takes. The plan updates instantly.</p>
           </div>
 
           <div class="d-flex flex-wrap align-items-center gap-2">
@@ -202,7 +200,7 @@ interface GanttRow {
                 </defs>
 
                 <!-- Header Strip -->
-                <rect x="0" y="0" [attr.width]="ganttData().svgWidth" height="44" fill="#FAF9F9" />
+                <rect x="0" y="0" [attr.width]="ganttData().svgWidth" height="44" fill="#FFFFFF" />
                 <line x1="0" y1="44" [attr.x2]="ganttData().svgWidth" y2="44" stroke="#E9E2E2" />
 
                 <!-- Vertical Grid Ticks & Labels -->
@@ -226,7 +224,7 @@ interface GanttRow {
                     [attr.y]="44 + row.rowIndex * 38"
                     [attr.width]="ganttData().svgWidth"
                     height="38"
-                    [attr.fill]="row.kind === 'phase' ? 'rgba(79, 6, 6, 0.03)' : row.rowIndex % 2 === 0 ? '#FFFFFF' : '#FCFBFA'"
+                    [attr.fill]="row.kind === 'phase' ? 'rgba(79, 6, 6, 0.03)' : row.rowIndex % 2 === 0 ? '#FFFFFF' : '#FFFFFF'"
                   />
                   <line
                     x1="0"
@@ -886,7 +884,10 @@ export class TimelinePlannerComponent {
     const svg = this.ganttSvgRef?.nativeElement;
     const p = this.activeProject();
     if (svg && p) {
-      this.exportService.exportSvgElement(svg, `${p.name}-gantt-timeline`);
+      this.exportService.exportSvgElement(svg, `${p.name}-gantt-timeline`, {
+        title: p.name,
+        subtitle: 'Gantt timeline',
+      });
     }
   }
 
@@ -894,12 +895,10 @@ export class TimelinePlannerComponent {
     const svg = this.ganttSvgRef?.nativeElement;
     const p = this.activeProject();
     if (svg && p) {
-      this.exportService.exportSvgAsPng(
-        svg,
-        `${p.name}-gantt-timeline`,
-        this.ganttData().svgWidth,
-        this.ganttData().svgHeight
-      );
+      this.exportService.exportSvgAsPng(svg, `${p.name}-gantt-timeline`, {
+        title: p.name,
+        subtitle: 'Gantt timeline',
+      });
     }
   }
 }

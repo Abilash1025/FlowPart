@@ -53,6 +53,8 @@ export class ProjectStateService {
   readonly storageBytesUsed = signal<number>(0);
   readonly storageQuotaBytes = signal<number>(0);
   readonly createProjectModalOpen = signal<boolean>(false);
+  /** Template to highlight when the create dialog opens (for example from an empty screen). */
+  readonly createProjectPreselect = signal<string | null>(null);
 
   // Per-project Undo/Redo history stacks
   private readonly undoStacks = new Map<string, Project[]>();
@@ -138,7 +140,8 @@ export class ProjectStateService {
     this.prefsService.update({ lastActiveProjectId: projectId });
   }
 
-  openCreateProjectModal(): void {
+  openCreateProjectModal(templateId?: string): void {
+    this.createProjectPreselect.set(templateId ?? null);
     this.createProjectModalOpen.set(true);
   }
 
@@ -434,7 +437,15 @@ export class ProjectStateService {
 
   // Import Project or Full Backup JSON
   async importJsonPayload(jsonText: string): Promise<{ importedProjects: number }> {
-    const parsed = JSON.parse(jsonText) as Partial<FullBackupBundle & Project>;
+    let parsed: Partial<FullBackupBundle & Project>;
+    try {
+      parsed = JSON.parse(jsonText) as Partial<FullBackupBundle & Project>;
+    } catch {
+      throw new Error('That file is not valid JSON. Choose a FlowPart backup or project file (.json).');
+    }
+    if (parsed === null || typeof parsed !== 'object') {
+      throw new Error('That file does not contain a FlowPart project or backup.');
+    }
 
     if (parsed.application === 'FlowPart' && Array.isArray(parsed.projects)) {
       for (const proj of parsed.projects) {

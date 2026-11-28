@@ -243,7 +243,7 @@ type CanvasTool = 'select' | 'pan' | 'add-node' | 'connect' | 'annotate' | 'grou
                     [attr.width]="Math.max(90, grp.label.length * 7.2 + 18)"
                     height="22"
                     rx="6"
-                    fill="#FAF9F9"
+                    fill="#FFFFFF"
                     stroke="#E9E2E2"
                   />
                   <text
@@ -463,7 +463,7 @@ type CanvasTool = 'select' | 'pan' | 'add-node' | 'connect' | 'annotate' | 'grou
           <!-- Minimap Overlay -->
           <div class="fp-minimap" title="Workspace Minimap">
             <svg viewBox="0 0 1600 1000" width="148" height="92">
-              <rect width="1600" height="1000" fill="#FAF9F9" />
+              <rect width="1600" height="1000" fill="#FFFFFF" />
               @for (g of groups(); track g.id) {
                 <rect [attr.x]="g.x" [attr.y]="g.y" [attr.width]="g.width" [attr.height]="g.height" fill="rgba(79,6,6,0.05)" stroke="#D6CCCC" stroke-width="6" />
               }
@@ -714,7 +714,7 @@ type CanvasTool = 'select' | 'pan' | 'add-node' | 'connect' | 'annotate' | 'grou
                   </div>
                   <div class="d-flex flex-column gap-1">
                     @for (ed of nodeEdges(); track ed.id) {
-                      <div class="d-flex align-items-center justify-content-between p-1 px-2 rounded" style="background: var(--fp-bg-secondary); font-size: 11.5px">
+                      <div class="d-flex align-items-center justify-content-between p-1 px-2 rounded" style="border: 1px solid var(--fp-border); font-size: 11.5px">
                         <span class="text-truncate">
                           {{ ed.sourceNodeId === node.id ? '→ ' + nodeLabel(ed.targetNodeId) : '← ' + nodeLabel(ed.sourceNodeId) }}
                           <em style="color: var(--fp-text-secondary)">({{ ed.type }})</em>
@@ -840,8 +840,8 @@ type CanvasTool = 'select' | 'pan' | 'add-node' | 'connect' | 'annotate' | 'grou
         cursor: pointer;
       }
       .fp-tool-btn:hover {
-        background: var(--fp-bg-secondary);
-        color: var(--fp-text-primary);
+        background: var(--fp-bg-hover);
+        color: var(--fp-primary);
       }
       .fp-tool-btn.active {
         background: var(--fp-primary-soft);
@@ -874,7 +874,7 @@ type CanvasTool = 'select' | 'pan' | 'add-node' | 'connect' | 'annotate' | 'grou
       .fp-canvas-container {
         position: relative;
         overflow: hidden;
-        background: #FCFBFA;
+        background: #FFFFFF;
       }
       .fp-svg-canvas {
         width: 100%;
@@ -1656,7 +1656,11 @@ export class VisualWorkspaceComponent {
     const svg = this.diagramSvgRef?.nativeElement;
     const proj = this.activeProject();
     if (svg && proj) {
-      this.exportService.exportSvgElement(svg, `${proj.name}-visual-workspace`);
+      this.exportService.exportSvgElement(svg, `${proj.name}-visual-workspace`, {
+        title: proj.name,
+        subtitle: 'Visual workspace diagram',
+        fitToContent: true,
+      });
     }
   }
 
@@ -1664,7 +1668,11 @@ export class VisualWorkspaceComponent {
     const svg = this.diagramSvgRef?.nativeElement;
     const proj = this.activeProject();
     if (svg && proj) {
-      this.exportService.exportSvgAsPng(svg, `${proj.name}-visual-workspace`);
+      this.exportService.exportSvgAsPng(svg, `${proj.name}-visual-workspace`, {
+        title: proj.name,
+        subtitle: 'Visual workspace diagram',
+        fitToContent: true,
+      });
     }
   }
 

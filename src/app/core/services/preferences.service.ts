@@ -10,6 +10,12 @@ const DEFAULT_PREFS: AppPreferences = {
   backupReminderIntervalDays: 7,
   lastBackupAt: null,
   compactDensity: false,
+  dismissedGettingStarted: false,
+  experienceMode: 'simple',
+  audience: null,
+  onboardingDone: false,
+  remindersEnabled: false,
+  lastReminderOn: null,
 };
 
 @Injectable({ providedIn: 'root' })
@@ -21,7 +27,9 @@ export class PreferencesService {
       const raw = localStorage.getItem(PREFS_KEY);
       if (!raw) return { ...DEFAULT_PREFS };
       const parsed = JSON.parse(raw) as Partial<AppPreferences>;
-      return { ...DEFAULT_PREFS, ...parsed };
+      // Settings saved before Simple mode existed: keep everything visible until the user chooses.
+      const legacy = parsed.experienceMode === undefined ? { experienceMode: 'advanced' as const } : {};
+      return { ...DEFAULT_PREFS, ...legacy, ...parsed };
     } catch {
       return { ...DEFAULT_PREFS };
     }

@@ -1,7 +1,22 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { PreferencesService } from './core/services/preferences.service';
+
+/** People using Simple mode land on Today; Advanced mode lands on the Dashboard. */
+function homeRedirect(): string {
+  return inject(PreferencesService).prefs().experienceMode === 'simple' ? 'today' : 'dashboard';
+}
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+  { path: '', pathMatch: 'full', redirectTo: homeRedirect },
+  {
+    path: 'today',
+    loadComponent: () => import('./features/today/today.component').then((m) => m.TodayComponent),
+  },
+  {
+    path: 'my-tasks',
+    loadComponent: () => import('./features/my-tasks/my-tasks.component').then((m) => m.MyTasksComponent),
+  },
   {
     path: 'dashboard',
     loadComponent: () =>
@@ -86,5 +101,5 @@ export const routes: Routes = [
         (m) => m.SettingsComponent
       ),
   },
-  { path: '**', redirectTo: 'dashboard' },
+  { path: '**', redirectTo: homeRedirect },
 ];

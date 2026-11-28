@@ -3,11 +3,15 @@ import { Router, RouterLink } from '@angular/router';
 import { differenceInCalendarDays, format, isBefore, isValid, parseISO, startOfDay } from 'date-fns';
 import type { EChartsOption } from 'echarts';
 import { Project } from '../../core/models/project.model';
+import { PreferencesService } from '../../core/services/preferences.service';
 import { ProjectStateService } from '../../core/services/project-state.service';
 import { ToastService } from '../../core/services/toast.service';
+import { buildGettingStartedSteps, GettingStartedStep } from '../../core/utilities/guidance.util';
 import { PROJECT_TEMPLATES } from '../../core/utilities/project-templates.util';
 import { EChartComponent } from '../../shared/components/echart/echart.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
+import { AutoAnimateDirective } from '../../shared/directives/auto-animate.directive';
+import { CountUpDirective } from '../../shared/directives/count-up.directive';
 
 interface EnrichedProjectRow {
   project: Project;
@@ -23,7 +27,7 @@ interface EnrichedProjectRow {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink, IconComponent, EChartComponent],
+  imports: [RouterLink, IconComponent, EChartComponent, CountUpDirective, AutoAnimateDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!state.initialized()) {
@@ -39,8 +43,8 @@ interface EnrichedProjectRow {
               <app-icon name="sparkles" [size]="13" />
               <span>Local-First Project Intelligence Platform</span>
             </div>
-            <h1 style="font-size: 26px; font-weight: 700; margin-bottom: 10px">
-              Welcome to FlowPart
+            <h1 style="font-size: 40px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; margin-bottom: 12px">
+              Welcome to <span class="fp-gradient-text">FlowPart</span>
             </h1>
             <p style="font-size: 14px; color: var(--fp-text-secondary); max-width: 600px; margin-bottom: 18px">
               Build a structured project model once and explore it across interconnected views: SVG Visual Workspace, Lifecycle Gates, Gantt Timeline, Critical Path Analysis, Scenario Lab, Resource Heatmaps, Risk Matrices, and Process Intelligence.
@@ -118,73 +122,172 @@ interface EnrichedProjectRow {
       </div>
     } @else {
       <!-- Active Portfolio Dashboard -->
-      <div class="fp-page-header">
-        <div>
-          <h1 class="fp-page-title">Portfolio Intelligence Dashboard</h1>
-          <p class="fp-page-desc">
-            Real-time roll-up across {{ kpis().totalProjects }} locally stored project model(s) in IndexedDB.
-          </p>
-        </div>
-        <div class="d-flex flex-wrap align-items-center gap-2">
-          <label class="fp-btn m-0" style="cursor: pointer">
-            <app-icon name="upload" [size]="14" />
-            <span>Import JSON</span>
-            <input type="file" accept=".json,application/json" hidden (change)="onImportFile($event)" />
-          </label>
-          <button type="button" class="fp-btn fp-btn-primary" (click)="state.openCreateProjectModal()">
-            <app-icon name="plus" [size]="15" />
-            <span>Create Project</span>
-          </button>
-        </div>
-      </div>
+      <section class="fp-hero mb-4">
+        <div class="fp-hero-wordmark" aria-hidden="true">FlowPart</div>
+        <div class="row g-4 align-items-center position-relative">
+          <div class="col-12 col-xl-7">
+            <div class="fp-hero-chip">
+              <app-icon name="sparkles" [size]="13" />
+              <span>{{ todayLabel }}</span>
+            </div>
+            <h1 class="fp-hero-title">Portfolio Intelligence</h1>
+            <p class="fp-hero-sub">
+              Live roll-up across {{ kpis().totalProjects }} project model{{ kpis().totalProjects === 1 ? '' : 's' }} stored locally in your browser. Every figure below is computed from your real tasks, dates and risks.
+            </p>
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+              <button type="button" class="fp-btn fp-hero-btn-light" (click)="state.openCreateProjectModal()">
+                <app-icon name="plus" [size]="15" />
+                <span>Create Project</span>
+              </button>
+              <label class="fp-btn fp-hero-btn-glass m-0" style="cursor: pointer">
+                <app-icon name="upload" [size]="14" />
+                <span>Import JSON</span>
+                <input type="file" accept=".json,application/json" hidden (change)="onImportFile($event)" />
+              </label>
+            </div>
+          </div>
 
+          <div class="col-12 col-xl-5">
+            <div class="fp-hero-panel">
+              <div class="fp-hero-ring">
+                <svg viewBox="0 0 120 120" width="116" height="116" role="img" [attr.aria-label]="'Overall task completion ' + hero().completion + ' percent'">
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="10" />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="50"
+                    fill="none"
+                    stroke="#FFFFFF"
+                    stroke-width="10"
+                    stroke-linecap="round"
+                    transform="rotate(-90 60 60)"
+                    [attr.stroke-dasharray]="hero().ringCircumference"
+                    [attr.stroke-dashoffset]="hero().ringOffset"
+                    class="fp-ring-arc"
+                  />
+                </svg>
+                <div class="fp-ring-label">
+                  <span class="fp-ring-value" [appCountUp]="hero().completion" countUpSuffix="%"></span>
+                  <span class="fp-ring-caption">tasks done</span>
+                </div>
+              </div>
+              <div class="fp-hero-stats">
+                <div class="fp-hero-stat">
+                  <span class="k">Open tasks</span>
+                  <span class="v">{{ hero().openTasks }}</span>
+                </div>
+                <div class="fp-hero-stat">
+                  <span class="k">Next milestone</span>
+                  @if (hero().next; as nm) {
+                    <span class="v sm" [title]="nm.name">{{ nm.name }}</span>
+                    <span class="s">{{ nm.daysAway < 0 ? (-nm.daysAway + 'd overdue') : (nm.daysAway === 0 ? 'Today' : ('in ' + nm.daysAway + ' days')) }}</span>
+                  } @else {
+                    <span class="v sm">None scheduled</span>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Getting started checklist (ticks itself from real project data) -->
+      @if (showChecklist()) {
+        <section class="fp-card fp-checklist mb-4" aria-label="Getting started checklist">
+          <div class="fp-card-header">
+            <div>
+              <h2 class="fp-section-title">Getting started</h2>
+              <p class="fp-subtitle">
+                {{ doneCount() }} of {{ steps().length }} steps done. Each step ticks itself when you complete it.
+              </p>
+            </div>
+            <button type="button" class="fp-btn fp-btn-sm" (click)="dismissChecklist()">Hide checklist</button>
+          </div>
+          <div class="fp-card-body">
+            <div class="fp-progress mb-3">
+              <div class="fp-progress-bar" [style.width.%]="checklistPercent()"></div>
+            </div>
+            <div class="row g-2">
+              @for (step of steps(); track step.id; let i = $index) {
+                <div class="col-12 col-md-6 col-xl-4">
+                  <div class="fp-step" [class.done]="step.done" [class.next]="step.id === nextStepId()">
+                    <span class="fp-step-mark" aria-hidden="true">
+                      @if (step.done) {
+                        <app-icon name="check" [size]="14" />
+                      } @else {
+                        {{ i + 1 }}
+                      }
+                    </span>
+                    <div class="flex-grow-1 min-w-0">
+                      <div class="fp-step-title">{{ step.title }}</div>
+                      <div class="fp-step-desc">{{ step.description }}</div>
+                    </div>
+                    @if (!step.done) {
+                      <button
+                        type="button"
+                        class="fp-btn fp-btn-sm"
+                        [class.fp-btn-primary]="step.id === nextStepId()"
+                        (click)="runStep(step)"
+                      >
+                        {{ step.actionLabel }}
+                      </button>
+                    } @else {
+                      <span class="fp-badge fp-badge-success">Done</span>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </section>
+      }
       <!-- 6 Summary KPI Cards -->
       <div class="row g-3 mb-4">
         <div class="col-6 col-md-4 col-xl-2">
           <div class="fp-kpi-card">
             <div>
               <div class="fp-kpi-label">Total Projects</div>
-              <div class="fp-kpi-value">{{ kpis().totalProjects }}</div>
+              <div class="fp-kpi-value" [appCountUp]="kpis().totalProjects"></div>
               <div class="fp-kpi-meta">Non-archived models</div>
             </div>
             <div class="fp-kpi-icon">
-              <app-icon name="folder-kanban" [size]="18" />
+              <app-icon name="folder-kanban" [size]="19" />
             </div>
           </div>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-          <div class="fp-kpi-card">
+          <div class="fp-kpi-card tone-info">
             <div>
               <div class="fp-kpi-label">Active Projects</div>
-              <div class="fp-kpi-value" style="color: var(--fp-info)">{{ kpis().activeProjects }}</div>
+              <div class="fp-kpi-value" [appCountUp]="kpis().activeProjects"></div>
               <div class="fp-kpi-meta">In execution</div>
             </div>
-            <div class="fp-kpi-icon" style="background: var(--fp-info-soft); color: var(--fp-info)">
-              <app-icon name="play-circle" [size]="18" />
+            <div class="fp-kpi-icon">
+              <app-icon name="play-circle" [size]="19" />
             </div>
           </div>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-          <div class="fp-kpi-card">
+          <div class="fp-kpi-card tone-success">
             <div>
               <div class="fp-kpi-label">Completed</div>
-              <div class="fp-kpi-value" style="color: var(--fp-success)">{{ kpis().completedProjects }}</div>
+              <div class="fp-kpi-value" [appCountUp]="kpis().completedProjects"></div>
               <div class="fp-kpi-meta">Delivered</div>
             </div>
-            <div class="fp-kpi-icon" style="background: var(--fp-success-soft); color: var(--fp-success)">
-              <app-icon name="check-circle-2" [size]="18" />
+            <div class="fp-kpi-icon">
+              <app-icon name="check-circle-2" [size]="19" />
             </div>
           </div>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-          <div class="fp-kpi-card">
+          <div class="fp-kpi-card tone-warning">
             <div>
               <div class="fp-kpi-label">Delayed Projects</div>
-              <div class="fp-kpi-value" style="color: var(--fp-warning)">{{ kpis().delayedProjects }}</div>
+              <div class="fp-kpi-value" [appCountUp]="kpis().delayedProjects"></div>
               <div class="fp-kpi-meta">Schedule attention</div>
             </div>
-            <div class="fp-kpi-icon" style="background: var(--fp-warning-soft); color: var(--fp-warning)">
-              <app-icon name="clock" [size]="18" />
+            <div class="fp-kpi-icon">
+              <app-icon name="clock" [size]="19" />
             </div>
           </div>
         </div>
@@ -192,30 +295,27 @@ interface EnrichedProjectRow {
           <div class="fp-kpi-card">
             <div>
               <div class="fp-kpi-label">Total Tasks</div>
-              <div class="fp-kpi-value">{{ kpis().totalTasks }}</div>
+              <div class="fp-kpi-value" [appCountUp]="kpis().totalTasks"></div>
               <div class="fp-kpi-meta">{{ kpis().completedTasks }} completed</div>
             </div>
             <div class="fp-kpi-icon">
-              <app-icon name="list-checks" [size]="18" />
+              <app-icon name="list-checks" [size]="19" />
             </div>
           </div>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-          <div class="fp-kpi-card">
+          <div class="fp-kpi-card" [class.tone-danger]="kpis().overdueTasks > 0" [class.tone-success]="kpis().overdueTasks === 0">
             <div>
               <div class="fp-kpi-label">Overdue Tasks</div>
-              <div class="fp-kpi-value" [style.color]="kpis().overdueTasks > 0 ? 'var(--fp-danger)' : 'var(--fp-text-primary)'">
-                {{ kpis().overdueTasks }}
-              </div>
-              <div class="fp-kpi-meta">Past due & open</div>
+              <div class="fp-kpi-value" [appCountUp]="kpis().overdueTasks"></div>
+              <div class="fp-kpi-meta">{{ kpis().overdueTasks === 0 ? 'Nothing past due' : 'Past due & open' }}</div>
             </div>
-            <div class="fp-kpi-icon" style="background: var(--fp-danger-soft); color: var(--fp-danger)">
-              <app-icon name="alert-triangle" [size]="18" />
+            <div class="fp-kpi-icon">
+              <app-icon [name]="kpis().overdueTasks > 0 ? 'alert-triangle' : 'shield-check'" [size]="19" />
             </div>
           </div>
         </div>
       </div>
-
       <!-- Visual Analytics Row 1 -->
       <div class="row g-3 mb-3">
         <div class="col-12 col-lg-4">
@@ -292,7 +392,7 @@ interface EnrichedProjectRow {
                   <span style="font-size: 12.5px; color: var(--fp-text-secondary)">All milestones completed or none scheduled.</span>
                 </div>
               } @else {
-                <div class="d-flex flex-column gap-2">
+                <div class="d-flex flex-column gap-2" appAutoAnimate>
                   @for (ms of upcomingMilestones(); track ms.id) {
                     <div class="fp-ms-item" (click)="openProjectView(ms.projectId, '/timeline-planner')">
                       <div>
@@ -340,7 +440,7 @@ interface EnrichedProjectRow {
 
         @if (viewMode() === 'cards') {
           <div class="fp-card-body">
-            <div class="row g-3">
+            <div class="row g-3" appAutoAnimate>
               @for (row of enrichedProjects(); track row.project.id) {
                 <div class="col-12 col-md-6 col-xl-4">
                   <div
@@ -468,61 +568,302 @@ interface EnrichedProjectRow {
   `,
   styles: [
     `
+      /* ---------- Portfolio hero ---------- */
+      .fp-hero {
+        position: relative;
+        overflow: hidden;
+        border-radius: 24px;
+        padding: 30px 34px;
+        color: #FFFFFF;
+        background: #4F0606;
+        box-shadow: 0 4px 10px rgba(53, 3, 3, 0.18), 0 28px 60px rgba(79, 6, 6, 0.32);
+      }
+      .fp-hero-wordmark {
+        position: absolute;
+        right: -10px;
+        bottom: -38px;
+        font-size: 170px;
+        font-weight: 800;
+        letter-spacing: -0.06em;
+        line-height: 1;
+        color: rgba(255, 255, 255, 0.06);
+        pointer-events: none;
+        user-select: none;
+        white-space: nowrap;
+      }
+      .fp-hero-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        backdrop-filter: blur(6px);
+      }
+      .fp-hero-title {
+        margin: 14px 0 8px;
+        font-size: 38px;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1.05;
+        color: #FFFFFF;
+      }
+      .fp-hero-sub {
+        margin: 0;
+        max-width: 560px;
+        font-size: 14px;
+        line-height: 1.6;
+        color: rgba(255, 255, 255, 0.8);
+      }
+      .fp-hero .fp-hero-btn-light {
+        background: #FFFFFF;
+        border-color: #FFFFFF;
+        color: #5E0909;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+      }
+      .fp-hero .fp-hero-btn-light:hover:not(:disabled) {
+        background: #FFF3EF;
+        color: #4F0606;
+        border-color: #FFF3EF;
+      }
+      .fp-hero .fp-hero-btn-glass {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.32);
+        color: #FFFFFF;
+        backdrop-filter: blur(6px);
+      }
+      .fp-hero .fp-hero-btn-glass:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.22);
+        border-color: rgba(255, 255, 255, 0.5);
+        color: #FFFFFF;
+      }
+      .fp-hero-panel {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        padding: 18px 22px;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      }
+      .fp-hero-ring {
+        position: relative;
+        width: 116px;
+        height: 116px;
+        flex-shrink: 0;
+      }
+      .fp-ring-arc {
+        transition: stroke-dashoffset 1.2s var(--fp-ease);
+      }
+      .fp-ring-label {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        line-height: 1.1;
+      }
+      .fp-ring-value {
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+      }
+      .fp-ring-caption {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.7);
+        margin-top: 2px;
+      }
+      .fp-hero-stats {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+      }
+      .fp-hero-stat {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .fp-hero-stat .k {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.64);
+      }
+      .fp-hero-stat .v {
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.15;
+      }
+      .fp-hero-stat .v.sm {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .fp-hero-stat .s {
+        font-size: 12px;
+        font-weight: 600;
+        color: #FFD9CE;
+      }
+      @media (max-width: 576px) {
+        .fp-hero {
+          padding: 22px 20px;
+        }
+        .fp-hero-title {
+          font-size: 29px;
+        }
+        .fp-hero-wordmark {
+          font-size: 96px;
+        }
+        .fp-hero-panel {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+
+      /* ---------- Getting started checklist ---------- */
+      .fp-step {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 13px;
+        border: 1px solid var(--fp-border);
+        border-radius: 14px;
+        background: #FFFFFF;
+        height: 100%;
+      }
+      .fp-step.next {
+        border-color: var(--fp-primary-border);
+        background: var(--fp-primary-soft);
+      }
+      .fp-step.done {
+        border-color: rgba(38, 132, 91, 0.25);
+      }
+      .fp-step-mark {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12.5px;
+        font-weight: 800;
+        background: var(--fp-primary-soft);
+        color: var(--fp-primary);
+      }
+      .fp-step.done .fp-step-mark {
+        background: var(--fp-success);
+        color: #FFFFFF;
+      }
+      .fp-step-title {
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.3;
+      }
+      .fp-step-desc {
+        font-size: 11.5px;
+        color: var(--fp-text-secondary);
+        line-height: 1.4;
+      }
+      /* ---------- Welcome (first-run) ---------- */
       .fp-welcome-hero {
-        padding: 28px 30px;
-        background: linear-gradient(135deg, #FFFFFF 0%, #FAF8F8 100%);
+        position: relative;
+        overflow: hidden;
+        padding: 34px 36px;
+        border-radius: 24px;
+        background: #FFFFFF;
+        box-shadow: var(--fp-shadow-elev-2);
       }
       .fp-guide-panel {
-        background: var(--fp-bg-main);
-        border: 1px solid var(--fp-border);
-        border-radius: var(--fp-radius-md);
-        padding: 16px;
+        background: rgba(255, 255, 255, 0.92);
+        border: 1px solid rgba(79, 6, 6, 0.1);
+        border-radius: 20px;
+        padding: 18px;
+        box-shadow: var(--fp-shadow-elev-2);
       }
       .fp-quick-tpl-btn {
         width: 100%;
         display: flex;
         align-items: center;
-        gap: 11px;
-        padding: 10px 12px;
-        background: var(--fp-bg-secondary);
+        gap: 12px;
+        padding: 11px 13px;
+        background: #FFFFFF;
         border: 1px solid var(--fp-border);
-        border-radius: 9px;
+        border-radius: 14px;
         cursor: pointer;
-        transition: border-color 0.14s ease, background-color 0.14s ease;
+        transition: border-color 0.2s var(--fp-ease), background-color 0.2s var(--fp-ease), transform 0.2s var(--fp-ease), box-shadow 0.2s var(--fp-ease);
       }
       .fp-quick-tpl-btn:hover {
-        border-color: var(--fp-primary);
-        background: var(--fp-bg-main);
+        border-color: var(--fp-primary-border);
+        background: var(--fp-bg-hover);
+        transform: translateX(4px);
+        box-shadow: var(--fp-shadow-elev-1);
       }
       .fp-tpl-badge-icon {
-        width: 32px;
-        height: 32px;
-        border-radius: 8px;
-        background: var(--fp-primary-soft);
-        color: var(--fp-primary);
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+        background: var(--fp-grad-primary);
+        color: #FFFFFF;
+        box-shadow: 0 6px 14px rgba(79, 6, 6, 0.28);
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
       }
+
+      /* ---------- Project cards & milestones ---------- */
       .fp-proj-card {
-        border: 1px solid var(--fp-border);
-        border-radius: var(--fp-radius-md);
-        padding: 15px;
-        background: var(--fp-bg-main);
+        position: relative;
+        border: 1px solid rgba(79, 6, 6, 0.09);
+        border-radius: 18px;
+        padding: 18px;
+        background: #FFFFFF;
         height: 100%;
         display: flex;
         flex-direction: column;
         cursor: pointer;
-        transition: border-color 0.14s ease, box-shadow 0.14s ease;
+        box-shadow: var(--fp-shadow-elev-1);
+        overflow: hidden;
+        transition: border-color 0.25s var(--fp-ease), box-shadow 0.25s var(--fp-ease), transform 0.25s var(--fp-ease);
+      }
+      .fp-proj-card::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 4px;
+        background: var(--fp-grad-ruby);
+        opacity: 0;
+        transition: opacity 0.25s var(--fp-ease);
       }
       .fp-proj-card:hover {
-        border-color: var(--fp-border-strong);
-        box-shadow: var(--fp-shadow-sm);
+        border-color: var(--fp-primary-border);
+        box-shadow: var(--fp-shadow-elev-2);
+        transform: translateY(-4px);
+      }
+      .fp-proj-card:hover::before,
+      .fp-proj-card.active-proj::before {
+        opacity: 1;
       }
       .fp-proj-card.active-proj {
         border-color: var(--fp-primary);
-        box-shadow: 0 0 0 1px var(--fp-primary);
+        box-shadow: 0 0 0 1px var(--fp-primary), var(--fp-shadow-elev-2);
       }
       .fp-proj-desc {
         font-size: 12.5px;
@@ -542,7 +883,7 @@ interface EnrichedProjectRow {
         color: var(--fp-text-secondary);
       }
       .meta-k {
-        font-weight: 600;
+        font-weight: 700;
         margin-right: 6px;
         color: var(--fp-text-primary);
       }
@@ -551,23 +892,26 @@ interface EnrichedProjectRow {
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        padding: 9px 11px;
+        padding: 11px 13px;
         border: 1px solid var(--fp-border);
-        border-radius: 8px;
-        background: var(--fp-bg-secondary);
+        border-radius: 14px;
+        background: #FFFFFF;
         cursor: pointer;
+        transition: border-color 0.2s var(--fp-ease), background-color 0.2s var(--fp-ease), transform 0.2s var(--fp-ease), box-shadow 0.2s var(--fp-ease);
       }
       .fp-ms-item:hover {
-        border-color: var(--fp-primary);
-        background: var(--fp-bg-main);
+        border-color: var(--fp-primary-border);
+        background: var(--fp-bg-hover);
+        transform: translateX(4px);
+        box-shadow: var(--fp-shadow-elev-1);
       }
     `,
   ],
-})
-export class DashboardComponent {
+})export class DashboardComponent {
   readonly state = inject(ProjectStateService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly prefs = inject(PreferencesService);
 
   readonly viewMode = signal<'cards' | 'table'>('cards');
   readonly quickTemplates = PROJECT_TEMPLATES.slice(0, 4);
@@ -653,6 +997,49 @@ export class DashboardComponent {
     };
   });
 
+  readonly steps = computed<GettingStartedStep[]>(() =>
+    buildGettingStartedSteps({
+      project: this.state.activeProject(),
+      scenarioCount: this.state.activeProjectScenarios().length,
+      lastBackupAt: this.prefs.prefs().lastBackupAt,
+    })
+  );
+  readonly doneCount = computed(() => this.steps().filter((s) => s.done).length);
+  readonly checklistPercent = computed(() =>
+    Math.round((this.doneCount() / Math.max(1, this.steps().length)) * 100)
+  );
+  readonly nextStepId = computed(() => this.steps().find((s) => !s.done)?.id ?? null);
+  readonly showChecklist = computed(
+    () => !this.prefs.prefs().dismissedGettingStarted && this.doneCount() < this.steps().length
+  );
+
+  dismissChecklist(): void {
+    this.prefs.update({ dismissedGettingStarted: true });
+  }
+
+  async runStep(step: GettingStartedStep): Promise<void> {
+    if (step.route === null) {
+      this.state.openCreateProjectModal();
+      return;
+    }
+    await this.router.navigate([step.route]);
+  }
+
+  readonly todayLabel = format(new Date(), 'EEEE, d MMMM yyyy');
+
+  readonly hero = computed(() => {
+    const k = this.kpis();
+    const completion = k.totalTasks > 0 ? Math.round((k.completedTasks / k.totalTasks) * 100) : 0;
+    const ringCircumference = 2 * Math.PI * 50;
+    return {
+      completion,
+      openTasks: k.totalTasks - k.completedTasks,
+      next: this.upcomingMilestones()[0] ?? null,
+      ringCircumference,
+      ringOffset: ringCircumference * (1 - completion / 100),
+    };
+  });
+
   readonly upcomingMilestones = computed(() => {
     const today = startOfDay(new Date());
     const list: {
@@ -703,15 +1090,26 @@ export class DashboardComponent {
       value,
       itemStyle: { color: colorMap[name] ?? '#4F0606' },
     }));
+    const total = data.reduce((s, d) => s + d.value, 0);
 
     return {
-      tooltip: { trigger: 'item' },
-      legend: { bottom: 0, textStyle: { color: '#756B6B', fontSize: 11 } },
+      tooltip: { trigger: 'item', formatter: '{b}<br/><b>{c}</b> project(s) · {d}%' },
+      legend: { bottom: 0 },
+      title: {
+        text: String(total),
+        subtext: total === 1 ? 'project' : 'projects',
+        left: 'center',
+        top: '32%',
+        textStyle: { fontSize: 32, fontWeight: 800, color: '#292424' },
+        subtextStyle: { fontSize: 11.5, color: '#756B6B', fontWeight: 600 },
+        itemGap: 2,
+      },
       series: [
         {
           type: 'pie',
-          radius: ['48%', '74%'],
-          center: ['50%', '44%'],
+          radius: ['60%', '82%'],
+          center: ['50%', '42%'],
+          padAngle: 2,
           label: { show: false },
           data,
         },
@@ -741,8 +1139,8 @@ export class DashboardComponent {
     const openData = sorted.map(([, v]) => v.open);
 
     return {
-      tooltip: { trigger: 'axis' },
-      legend: { bottom: 0, textStyle: { color: '#756B6B', fontSize: 11 } },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      legend: { bottom: 0 },
       grid: { top: 18, left: 36, right: 16, bottom: 36 },
       xAxis: {
         type: 'category',
@@ -760,16 +1158,16 @@ export class DashboardComponent {
           name: 'Completed Tasks',
           type: 'bar',
           stack: 'total',
-          barMaxWidth: 32,
-          itemStyle: { color: '#26845B', borderRadius: [0, 0, 0, 0] },
+          barMaxWidth: 38,
+          itemStyle: { color: '#26845B', borderRadius: [0, 0, 6, 6] },
           data: compData,
         },
         {
           name: 'Remaining Tasks',
           type: 'bar',
           stack: 'total',
-          barMaxWidth: 32,
-          itemStyle: { color: '#4F0606', borderRadius: [4, 4, 0, 0] },
+          barMaxWidth: 38,
+          itemStyle: { color: '#4F0606', borderRadius: [8, 8, 0, 0] },
           data: openData,
         },
       ],
@@ -793,10 +1191,10 @@ export class DashboardComponent {
     }
 
     return {
-      tooltip: { trigger: 'axis' },
-      legend: { bottom: 0, textStyle: { color: '#756B6B', fontSize: 11 } },
-      grid: { top: 14, left: 56, right: 16, bottom: 34 },
-      xAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#F0EBEB' } } },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      legend: { bottom: 0 },
+      grid: { top: 14, left: 62, right: 16, bottom: 34 },
+      xAxis: { type: 'value', minInterval: 1 },
       yAxis: {
         type: 'category',
         data: prios.map((p) => p.toUpperCase()),
@@ -807,14 +1205,16 @@ export class DashboardComponent {
           name: 'Overdue',
           type: 'bar',
           stack: 'prio',
-          itemStyle: { color: '#C74747' },
+          barMaxWidth: 20,
+          itemStyle: { color: '#C74747', borderRadius: [8, 0, 0, 8] },
           data: prios.map((p) => overdueCounts[p]),
         },
         {
           name: 'Active / Scheduled',
           type: 'bar',
           stack: 'prio',
-          itemStyle: { color: '#4776A8' },
+          barMaxWidth: 20,
+          itemStyle: { color: '#4776A8', borderRadius: [0, 8, 8, 0] },
           data: prios.map((p) => onTrackCounts[p]),
         },
       ],
@@ -836,14 +1236,13 @@ export class DashboardComponent {
     );
 
     return {
-      tooltip: { trigger: 'axis' },
-      legend: { bottom: 0, textStyle: { color: '#756B6B', fontSize: 11 } },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      legend: { bottom: 0 },
       grid: { top: 14, left: 110, right: 18, bottom: 34 },
       xAxis: {
         type: 'value',
         name: 'Days',
         axisLabel: { color: '#756B6B', fontSize: 11 },
-        splitLine: { lineStyle: { color: '#F0EBEB' } },
       },
       yAxis: {
         type: 'category',
@@ -855,15 +1254,15 @@ export class DashboardComponent {
           name: 'Target Span (d)',
           type: 'bar',
           barGap: '-100%',
-          barMaxWidth: 16,
-          itemStyle: { color: '#E9E2E2', borderRadius: 4 },
+          barMaxWidth: 18,
+          itemStyle: { color: '#F1E6E6', borderRadius: 9 },
           data: durations,
         },
         {
           name: 'Earned Progress (d)',
           type: 'bar',
-          barMaxWidth: 16,
-          itemStyle: { color: '#4F0606', borderRadius: 4 },
+          barMaxWidth: 18,
+          itemStyle: { color: '#4F0606', borderRadius: 9 },
           data: completedDays,
         },
       ],

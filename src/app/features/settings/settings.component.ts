@@ -2,8 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { FormsModule } from '@angular/forms';
 import { DialogService } from '../../core/services/dialog.service';
 import { ExportService } from '../../core/services/export.service';
+import { ExperienceMode, UserAudience } from '../../core/models/project.model';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { ProjectStateService } from '../../core/services/project-state.service';
+import { ReminderService } from '../../core/services/reminder.service';
 import { ToastService } from '../../core/services/toast.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 
@@ -15,10 +17,50 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
   template: `
     <div class="fp-page-header">
       <div>
-        <h1 class="fp-page-title">Application Settings & Local Storage</h1>
-        <p class="fp-page-desc">
-          Manage browser IndexedDB persistence, local backups, data restoration, workspace preferences, and keyboard shortcuts.
-        </p>
+        <h1 class="fp-page-title">Settings</h1>
+        <p class="fp-page-desc">Backups, storage and shortcuts. Your data is saved in this browser only.</p>
+      </div>
+    </div>
+
+    <!-- How you use FlowPart -->
+    <div class="fp-card mb-4">
+      <div class="fp-card-header">
+        <h2 class="fp-section-title">How you use FlowPart</h2>
+      </div>
+      <div class="fp-card-body">
+        <div class="row g-3">
+          <div class="col-12 col-md-4">
+            <label class="fp-label" for="set-mode">Menu</label>
+            <select #modeBox id="set-mode" class="fp-select" (change)="setMode(modeBox.value)">
+              <option value="simple" [selected]="prefs.prefs().experienceMode === 'simple'">Simple: everyday tools only</option>
+              <option value="advanced" [selected]="prefs.prefs().experienceMode === 'advanced'">Advanced: every planning tool</option>
+            </select>
+            <div class="mt-1" style="font-size: 12px; color: var(--fp-text-secondary)">Switching never deletes anything.</div>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="fp-label" for="set-audience">I am mostly</label>
+            <select #audienceBox id="set-audience" class="fp-select" (change)="setAudience(audienceBox.value)">
+              <option value="" [selected]="!prefs.prefs().audience">Not sure yet</option>
+              <option value="student" [selected]="prefs.prefs().audience === 'student'">A student</option>
+              <option value="work" [selected]="prefs.prefs().audience === 'work'">Working in a job</option>
+              <option value="manager" [selected]="prefs.prefs().audience === 'manager'">Running projects or a team</option>
+            </select>
+            <div class="mt-1" style="font-size: 12px; color: var(--fp-text-secondary)">Used to suggest the right templates.</div>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="fp-label">Daily reminder</label>
+            <div class="d-flex align-items-center gap-2">
+              <input
+                id="set-reminders"
+                type="checkbox"
+                [checked]="prefs.prefs().remindersEnabled"
+                (change)="toggleReminders($any($event.target))"
+              />
+              <label for="set-reminders" class="m-0" style="font-size: 13px">Notify me about tasks due today</label>
+            </div>
+            <div class="mt-1" style="font-size: 12px; color: var(--fp-text-secondary)">One browser notification a day, while FlowPart is open.</div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -66,25 +108,25 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
 
             <div class="row g-2 text-center mb-3">
               <div class="col-3">
-                <div class="p-2 rounded" style="background: var(--fp-bg-secondary)">
+                <div class="p-2 rounded" style="border: 1px solid var(--fp-border)">
                   <div class="fw-bold">{{ state.projects().length }}</div>
                   <div style="font-size: 11px; color: var(--fp-text-secondary)">Projects</div>
                 </div>
               </div>
               <div class="col-3">
-                <div class="p-2 rounded" style="background: var(--fp-bg-secondary)">
+                <div class="p-2 rounded" style="border: 1px solid var(--fp-border)">
                   <div class="fw-bold">{{ state.scenarios().length }}</div>
                   <div style="font-size: 11px; color: var(--fp-text-secondary)">Scenarios</div>
                 </div>
               </div>
               <div class="col-3">
-                <div class="p-2 rounded" style="background: var(--fp-bg-secondary)">
+                <div class="p-2 rounded" style="border: 1px solid var(--fp-border)">
                   <div class="fw-bold">{{ state.versions().length }}</div>
                   <div style="font-size: 11px; color: var(--fp-text-secondary)">Snapshots</div>
                 </div>
               </div>
               <div class="col-3">
-                <div class="p-2 rounded" style="background: var(--fp-bg-secondary)">
+                <div class="p-2 rounded" style="border: 1px solid var(--fp-border)">
                   <div class="fw-bold">{{ state.processDatasets().length }}</div>
                   <div style="font-size: 11px; color: var(--fp-text-secondary)">CSV Logs</div>
                 </div>
@@ -167,6 +209,28 @@ export class SettingsComponent {
   private readonly exportService = inject(ExportService);
   private readonly dialog = inject(DialogService);
   private readonly toast = inject(ToastService);
+  private readonly reminders = inject(ReminderService);
+
+  setMode(value: string): void {
+    const mode: ExperienceMode = value === 'advanced' ? 'advanced' : 'simple';
+    this.prefs.update({ experienceMode: mode });
+  }
+
+  setAudience(value: string): void {
+    const audience: UserAudience | null =
+      value === 'student' || value === 'work' || value === 'manager' ? value : null;
+    this.prefs.update({ audience });
+  }
+
+  async toggleReminders(box: HTMLInputElement): Promise<void> {
+    if (!box.checked) {
+      this.reminders.disable();
+      return;
+    }
+    // If the browser refuses, the service explains why and the box goes back to unticked.
+    const result = await this.reminders.enable();
+    if (result !== 'enabled') box.checked = false;
+  }
 
   readonly formattedUsed = computed(() => {
     const b = this.state.storageBytesUsed();

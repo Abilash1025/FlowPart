@@ -78,6 +78,14 @@ export interface ProjectActivity {
   durationDays: number;
 }
 
+export type RecurrenceRule = 'none' | 'daily' | 'weekdays' | 'weekly' | 'monthly';
+
+export interface TaskSubtask {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
 export interface ProjectTask {
   id: string;
   phaseId?: string;
@@ -94,6 +102,14 @@ export interface ProjectTask {
   completionPercentage: number;
   notes?: string;
   wbsCode?: string;
+  /** Free-form labels such as a course or client name. */
+  tags?: string[];
+  /** Small checklist items inside a task. */
+  subtasks?: TaskSubtask[];
+  /** When set, finishing the task schedules the next copy automatically. */
+  recurrence?: RecurrenceRule;
+  /** ISO timestamp of when the task was last marked done. */
+  completedAt?: string;
 }
 
 export interface ProjectMilestone {
@@ -373,4 +389,19 @@ export interface AppPreferences {
   backupReminderIntervalDays: number;
   lastBackupAt: string | null;
   compactDensity: boolean;
+  /** True once the user hides the "Getting started" checklist on the dashboard. */
+  dismissedGettingStarted: boolean;
+  /** Simple hides advanced planning tools. Nothing is lost when you switch. */
+  experienceMode: ExperienceMode;
+  /** Who the user said they are during first-run setup. */
+  audience: UserAudience | null;
+  /** True once the first-run setup has been completed or skipped. */
+  onboardingDone: boolean;
+  /** Show one browser notification per day about tasks due. */
+  remindersEnabled: boolean;
+  /** yyyy-MM-dd of the last daily reminder, so it shows once a day. */
+  lastReminderOn: string | null;
 }
+
+export type ExperienceMode = 'simple' | 'advanced';
+export type UserAudience = 'student' | 'work' | 'manager';

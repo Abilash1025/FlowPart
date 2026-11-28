@@ -40,9 +40,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
       <div class="fp-page-header">
         <div>
           <h1 class="fp-page-title">Lifecycle Manager</h1>
-          <p class="fp-page-desc">
-            Model stage-gate workflows, entry/exit criteria, conditional transitions, responsible owners, and approval checkpoints.
-          </p>
+          <p class="fp-page-desc">Choose the stages your project moves through, with checks, owners and approvals between them.</p>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
           @if (lifecycles().length > 0) {
@@ -112,7 +110,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                   <div class="fp-kpi-value">{{ metrics().approvedGates }}/{{ metrics().totalGates }}</div>
                   <div class="fp-kpi-meta">Checkpoints signed off</div>
                 </div>
-                <div class="fp-kpi-icon" style="background: var(--fp-success-soft); color: var(--fp-success)">
+                <div class="fp-kpi-icon tone-success">
                   <app-icon name="shield-check" [size]="18" />
                 </div>
               </div>
@@ -424,7 +422,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                         <label class="fp-label">Entry Conditions</label>
                         <div class="d-flex flex-column gap-1 mb-2">
                           @for (ec of st.entryConditions; track $index) {
-                            <div class="d-flex align-items-center justify-content-between px-2 py-1 rounded" style="background: var(--fp-bg-secondary); font-size: 12px">
+                            <div class="d-flex align-items-center justify-content-between px-2 py-1 rounded" style="border: 1px solid var(--fp-border); font-size: 12px">
                               <span>• {{ ec }}</span>
                               <button type="button" class="fp-btn fp-btn-sm" style="padding: 0 5px" (click)="removeCondition(st, 'entry', $index)">×</button>
                             </div>
@@ -441,7 +439,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                         <label class="fp-label">Exit Conditions</label>
                         <div class="d-flex flex-column gap-1 mb-2">
                           @for (xc of st.exitConditions; track $index) {
-                            <div class="d-flex align-items-center justify-content-between px-2 py-1 rounded" style="background: var(--fp-bg-secondary); font-size: 12px">
+                            <div class="d-flex align-items-center justify-content-between px-2 py-1 rounded" style="border: 1px solid var(--fp-border); font-size: 12px">
                               <span>• {{ xc }}</span>
                               <button type="button" class="fp-btn fp-btn-sm" style="padding: 0 5px" (click)="removeCondition(st, 'exit', $index)">×</button>
                             </div>
@@ -480,7 +478,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 <div class="fp-card-body">
                   <div class="d-flex flex-column gap-1 mb-3">
                     @for (tr of lc.transitions; track tr.id) {
-                      <div class="d-flex align-items-center justify-content-between p-1 px-2 rounded" style="background: var(--fp-bg-secondary); font-size: 12px">
+                      <div class="d-flex align-items-center justify-content-between p-1 px-2 rounded" style="border: 1px solid var(--fp-border); font-size: 12px">
                         <span>
                           <strong>{{ stageName(lc, tr.fromStageId) }}</strong> → <strong>{{ stageName(lc, tr.toStageId) }}</strong>
                           <span class="fp-badge fp-badge-neutral ms-1" style="font-size: 10px">{{ tr.type }}</span>
@@ -540,7 +538,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
         width: 100%;
         overflow-x: auto;
         padding: 6px 8px;
-        background: #FCFBFA;
+        background: #FFFFFF;
       }
     `,
   ],
@@ -880,7 +878,10 @@ export class LifecycleManagerComponent {
     const svg = this.lifecycleSvgRef?.nativeElement;
     const lc = this.currentLifecycle();
     if (svg && lc) {
-      this.exportService.exportSvgElement(svg, `${lc.name}-lifecycle`);
+      this.exportService.exportSvgElement(svg, `${lc.name}-lifecycle`, {
+        title: this.state.activeProject()?.name ?? lc.name,
+        subtitle: `Lifecycle: ${lc.name}`,
+      });
     }
   }
 
@@ -888,12 +889,10 @@ export class LifecycleManagerComponent {
     const svg = this.lifecycleSvgRef?.nativeElement;
     const lc = this.currentLifecycle();
     if (svg && lc) {
-      this.exportService.exportSvgAsPng(
-        svg,
-        `${lc.name}-lifecycle`,
-        Math.max(960, lc.stages.length * 230 + 80),
-        240
-      );
+      this.exportService.exportSvgAsPng(svg, `${lc.name}-lifecycle`, {
+        title: this.state.activeProject()?.name ?? lc.name,
+        subtitle: `Lifecycle: ${lc.name}`,
+      });
     }
   }
 }

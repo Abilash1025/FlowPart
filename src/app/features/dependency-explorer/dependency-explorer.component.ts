@@ -45,10 +45,8 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
       @if (activeProject(); as proj) {
         <div class="fp-page-header">
           <div>
-            <h1 class="fp-page-title">Dependency Explorer & Critical Path (CPM)</h1>
-            <p class="fp-page-desc">
-              Deterministic forward/backward pass scheduling, topological validation, cycle detection, and task delay propagation.
-            </p>
+            <h1 class="fp-page-title">Dependency Explorer</h1>
+            <p class="fp-page-desc">Find the tasks that decide your finish date, and see what a delay would affect.</p>
           </div>
           <div class="d-flex flex-wrap gap-2">
             <button type="button" class="fp-btn fp-btn-sm" (click)="exportGraphSvg()">
@@ -112,7 +110,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 </div>
                 <div class="fp-kpi-meta">{{ cpm().hasCycle ? 'Circular cycle detected' : 'DAG verified' }}</div>
               </div>
-              <div class="fp-kpi-icon" style="background: var(--fp-info-soft); color: var(--fp-info)">
+              <div class="fp-kpi-icon tone-info">
                 <app-icon name="shield-check" [size]="18" />
               </div>
             </div>
@@ -132,7 +130,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
             </div>
             <div class="fp-card-body d-flex flex-column gap-2">
               @for (issue of cpm().validationIssues; track issue.id) {
-                <div class="d-flex align-items-center justify-content-between p-2 rounded" style="background: var(--fp-bg-secondary); font-size: 12.5px">
+                <div class="d-flex align-items-center justify-content-between p-2 rounded" style="border: 1px solid var(--fp-border); font-size: 12.5px">
                   <div>
                     <span class="fp-badge me-2" [class.fp-badge-danger]="issue.severity === 'error'" [class.fp-badge-warning]="issue.severity === 'warning'">
                       {{ issue.code }}
@@ -256,7 +254,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 </div>
 
                 @if (impactAnalysis(); as imp) {
-                  <div class="p-3 rounded mb-3" style="background: var(--fp-bg-secondary); border: 1px solid var(--fp-border)">
+                  <div class="p-3 rounded mb-3" style="border: 1px solid var(--fp-border)">
                     <div class="row g-2 text-center">
                       <div class="col-4">
                         <div style="font-size: 11px; color: var(--fp-text-secondary)">Project Delay</div>
@@ -293,7 +291,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                   } @else {
                     <div class="d-flex flex-column gap-1" style="max-height: 185px; overflow-y: auto">
                       @for (sh of imp.taskShifts; track sh.taskId) {
-                        <div class="d-flex align-items-center justify-content-between px-2 py-1 rounded" style="background: var(--fp-bg-secondary); font-size: 12px">
+                        <div class="d-flex align-items-center justify-content-between px-2 py-1 rounded" style="border: 1px solid var(--fp-border); font-size: 12px">
                           <span class="text-truncate me-2">{{ sh.taskName }}</span>
                           <span class="fp-badge fp-badge-danger">+{{ sh.shiftDays }}d ({{ sh.newFinishDate }})</span>
                         </div>
@@ -403,7 +401,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
 
                 <div class="d-flex flex-column gap-1" style="max-height: 250px; overflow-y: auto">
                   @for (dep of proj.dependencies; track dep.id) {
-                    <div class="d-flex align-items-center justify-content-between px-2 py-1 rounded" style="background: var(--fp-bg-secondary); font-size: 11.5px">
+                    <div class="d-flex align-items-center justify-content-between px-2 py-1 rounded" style="border: 1px solid var(--fp-border); font-size: 11.5px">
                       <span class="text-truncate me-2">
                         {{ entityName(dep.sourceId) }} → {{ entityName(dep.targetId) }}
                         <em style="color: var(--fp-text-secondary)">({{ dep.type }}{{ dep.lagDays ? ', +' + dep.lagDays + 'd' : '' }})</em>
@@ -427,7 +425,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
         width: 100%;
         overflow: auto;
         max-height: 360px;
-        background: #FCFBFA;
+        background: #FFFFFF;
         padding: 8px;
       }
     `,
@@ -642,19 +640,22 @@ export class DependencyExplorerComponent {
   exportGraphSvg(): void {
     const svg = this.depGraphSvgRef?.nativeElement;
     const p = this.activeProject();
-    if (svg && p) this.exportService.exportSvgElement(svg, `${p.name}-dependency-graph`);
+    if (svg && p) {
+      this.exportService.exportSvgElement(svg, `${p.name}-dependency-graph`, {
+        title: p.name,
+        subtitle: 'Task dependency graph',
+      });
+    }
   }
 
   exportGraphPng(): void {
     const svg = this.depGraphSvgRef?.nativeElement;
     const p = this.activeProject();
     if (svg && p) {
-      this.exportService.exportSvgAsPng(
-        svg,
-        `${p.name}-dependency-graph`,
-        this.graphBounds().width,
-        this.graphBounds().height
-      );
+      this.exportService.exportSvgAsPng(svg, `${p.name}-dependency-graph`, {
+        title: p.name,
+        subtitle: 'Task dependency graph',
+      });
     }
   }
 }

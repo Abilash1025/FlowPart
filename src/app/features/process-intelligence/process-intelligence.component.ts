@@ -24,10 +24,8 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
   template: `
     <div class="fp-page-header">
       <div>
-        <h1 class="fp-page-title">Process Intelligence & Bottleneck Mining</h1>
-        <p class="fp-page-desc">
-          Import historical CSV execution logs, map arbitrary column schemas, validate timestamps, and compute deterministic duration, queue waiting, rework, and bottleneck statistics.
-        </p>
+        <h1 class="fp-page-title">Process Intelligence</h1>
+        <p class="fp-page-desc">Upload a spreadsheet (CSV) of past work to find the slowest steps and where work waits.</p>
       </div>
       <div class="d-flex flex-wrap align-items-center gap-2">
         @if (datasets().length > 0) {
@@ -332,7 +330,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
               </div>
               <div class="fp-card-body d-flex flex-column gap-2">
                 @for (seq of analytics().sequenceStats.slice(0, 8); track $index) {
-                  <div class="p-2 px-3 rounded d-flex align-items-center justify-content-between gap-2" style="background: var(--fp-bg-secondary); border: 1px solid var(--fp-border)">
+                  <div class="p-2 px-3 rounded d-flex align-items-center justify-content-between gap-2" style="border: 1px solid var(--fp-border)">
                     <div class="d-flex align-items-center gap-2 text-truncate" style="font-size: 12.5px">
                       <span class="fw-semibold">{{ seq.fromActivity }}</span>
                       <span style="color: var(--fp-primary)">→</span>
@@ -349,7 +347,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                   <div class="fw-semibold mb-2" style="font-size: 12.5px">Stage / Department Performance</div>
                   <div class="d-flex flex-wrap gap-2">
                     @for (dept of analytics().departmentStats; track dept.department) {
-                      <div class="p-2 rounded flex-grow-1" style="background: var(--fp-bg-secondary); font-size: 11.5px">
+                      <div class="p-2 rounded flex-grow-1" style="border: 1px solid var(--fp-border); font-size: 11.5px">
                         <div class="fw-semibold">{{ dept.department }}</div>
                         <div style="color: var(--fp-text-secondary)">
                           Avg {{ dept.avgDurationHours }}h • Fail {{ dept.failureRatePercent }}%

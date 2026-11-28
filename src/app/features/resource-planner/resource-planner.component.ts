@@ -29,10 +29,8 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
       @if (activeProject(); as proj) {
         <div class="fp-page-header">
           <div>
-            <h1 class="fp-page-title">Resource Planner & Workload Intelligence</h1>
-            <p class="fp-page-desc">
-              Analyse capacity across employees, teams, equipment, departments, and external services with rule-based conflict detection.
-            </p>
+            <h1 class="fp-page-title">Resource Planner</h1>
+            <p class="fp-page-desc">See who has too much or too little work, week by week.</p>
           </div>
           <div class="d-flex flex-wrap align-items-center gap-2">
             <div class="fp-tabs">
@@ -69,7 +67,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 <div class="fp-kpi-value">{{ summary().averageUtilisationPercent }}%</div>
                 <div class="fp-kpi-meta">Across active weeks</div>
               </div>
-              <div class="fp-kpi-icon" style="background: var(--fp-info-soft); color: var(--fp-info)">
+              <div class="fp-kpi-icon tone-info">
                 <app-icon name="gauge" [size]="18" />
               </div>
             </div>
@@ -86,7 +84,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 </div>
                 <div class="fp-kpi-meta">&gt;100% peak load</div>
               </div>
-              <div class="fp-kpi-icon" style="background: var(--fp-danger-soft); color: var(--fp-danger)">
+              <div class="fp-kpi-icon tone-danger">
                 <app-icon name="alert-triangle" [size]="18" />
               </div>
             </div>
@@ -98,7 +96,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 <div class="fp-kpi-value" style="color: var(--fp-warning)">{{ summary().conflicts.length }}</div>
                 <div class="fp-kpi-meta">Rule-based advisories</div>
               </div>
-              <div class="fp-kpi-icon" style="background: var(--fp-warning-soft); color: var(--fp-warning)">
+              <div class="fp-kpi-icon tone-warning">
                 <app-icon name="calendar-Range" [size]="18" />
               </div>
             </div>
@@ -118,7 +116,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
             </div>
             <div class="fp-card-body d-flex flex-column gap-2">
               @for (conf of summary().conflicts.slice(0, 6); track conf.id) {
-                <div class="p-2 px-3 rounded d-flex flex-wrap align-items-center justify-content-between gap-2" style="background: var(--fp-bg-secondary); font-size: 12.5px">
+                <div class="p-2 px-3 rounded d-flex flex-wrap align-items-center justify-content-between gap-2" style="border: 1px solid var(--fp-border); font-size: 12.5px">
                   <div>
                     <span class="fp-badge me-2" [class.fp-badge-danger]="conf.severity === 'critical'" [class.fp-badge-warning]="conf.severity === 'warning'">
                       {{ conf.resourceName }} • {{ conf.weekLabel }} ({{ conf.utilisationPercent }}%)
@@ -225,7 +223,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
               </div>
 
               <!-- Add New Resource -->
-              <div class="p-3" style="border-top: 1px solid var(--fp-border); background: var(--fp-bg-secondary)">
+              <div class="p-3" style="border-top: 1px solid var(--fp-border)">
                 <div class="row g-2 align-items-end">
                   <div class="col-12 col-md-4">
                     <label class="fp-label">Resource Name</label>

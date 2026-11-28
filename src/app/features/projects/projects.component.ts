@@ -28,10 +28,8 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
   template: `
     <div class="fp-page-header">
       <div>
-        <h1 class="fp-page-title">Projects & Work Breakdown Structure</h1>
-        <p class="fp-page-desc">
-          Manage project portfolios, structured WBS phases, tasks, milestones, decisions, deliverables, and version snapshots.
-        </p>
+        <h1 class="fp-page-title">Projects and Tasks</h1>
+        <p class="fp-page-desc">Create projects and manage phases, tasks, milestones, decisions, deliverables and saved versions.</p>
       </div>
       <div class="d-flex flex-wrap gap-2">
         <button type="button" class="fp-btn fp-btn-primary" (click)="state.openCreateProjectModal()">

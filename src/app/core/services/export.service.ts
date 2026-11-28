@@ -1,11 +1,13 @@
 import { inject, Injectable } from '@angular/core';
 import { format } from 'date-fns';
-import { jsPDF } from 'jspdf';
 import { calculateCriticalPath } from '../algorithms/graph-cpm.algorithm';
 import { calculateResourceUtilisation } from '../algorithms/resource.algorithm';
 import { evaluateProjectRisks } from '../algorithms/risk.algorithm';
 import { ScenarioSimulationOutput } from '../algorithms/scenario.algorithm';
 import { Project } from '../models/project.model';
+import { buildCsv } from '../utilities/csv.util';
+import { buildProjectReportPdf } from '../utilities/pdf-report.util';
+import { buildBrandedSvg, SvgExportOptions } from '../utilities/svg-export.util';
 import { PreferencesService } from './preferences.service';
 import { FullBackupBundle } from './project-state.service';
 import { ToastService } from './toast.service';
@@ -178,238 +180,81 @@ export class ExportService {
   }
 
   private downloadCsv(headers: string[], rows: string[][], filename: string): void {
-    const escapeCell = (val: string): string => {
-      const s = String(val ?? '');
-      if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-        return `"${s.replace(/"/g, '""')}"`;
-      }
-      return s;
-    };
-    const csv = [
-      headers.map(escapeCell).join(','),
-      ...rows.map((r) => r.map(escapeCell).join(',')),
-    ].join('\r\n');
-    this.triggerDownload(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), filename);
-    this.toast.success('CSV Exported', filename);
-  }
-
-  exportSvgElement(svgElement: SVGSVGElement, filenameBase: string): void {
-    const clone = svgElement.cloneNode(true) as SVGSVGElement;
-    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    const serializer = new XMLSerializer();
-    const svgString = serializer.serializeToString(clone);
-    const filename = `${this.slugify(filenameBase)}.svg`;
     this.triggerDownload(
-      new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' }),
+      new Blob([buildCsv(headers, rows)], { type: 'text/csv;charset=utf-8;' }),
       filename
     );
-    this.toast.success('SVG Diagram Exported', filename);
+    this.toast.success('CSV Exported', filename);
+  }
+  /** Exports a diagram as a branded, self-contained SVG file. */
+  exportSvgElement(svgElement: SVGSVGElement, filenameBase: string, options: SvgExportOptions): void {
+    try {
+      const { markup } = buildBrandedSvg(svgElement, options);
+      const filename = `${this.slugify(filenameBase)}.svg`;
+      this.triggerDownload(new Blob([markup], { type: 'image/svg+xml;charset=utf-8' }), filename);
+      this.toast.success('SVG Diagram Exported', filename);
+    } catch (err) {
+      console.error('SVG export failed', err);
+      this.toast.error('SVG Export Failed', err instanceof Error ? err.message : 'Could not build the SVG file.');
+    }
   }
 
-  exportSvgAsPng(svgElement: SVGSVGElement, filenameBase: string, width = 1600, height = 960): void {
-    const clone = svgElement.cloneNode(true) as SVGSVGElement;
-    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    clone.setAttribute('width', String(width));
-    clone.setAttribute('height', String(height));
-    const serializer = new XMLSerializer();
-    const svgString = serializer.serializeToString(clone);
-    const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(svgBlob);
+  /** Exports a diagram as a sharp, branded PNG (2x resolution, capped to browser canvas limits). */
+  exportSvgAsPng(svgElement: SVGSVGElement, filenameBase: string, options: SvgExportOptions): void {
+    let branded;
+    try {
+      branded = buildBrandedSvg(svgElement, options);
+    } catch (err) {
+      console.error('PNG export failed while preparing the SVG', err);
+      this.toast.error('PNG Export Failed', err instanceof Error ? err.message : 'Could not prepare the diagram.');
+      return;
+    }
 
+    const maxSide = 8000;
+    const scale = Math.min(2, maxSide / Math.max(branded.width, branded.height));
+    const url = URL.createObjectURL(new Blob([branded.markup], { type: 'image/svg+xml;charset=utf-8' }));
     const img = new Image();
     img.onload = () => {
       const canvas = document.createElement('canvas');
-      canvas.width = width * 2;
-      canvas.height = height * 2;
+      canvas.width = Math.round(branded.width * scale);
+      canvas.height = Math.round(branded.height * scale);
       const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.scale(2, 2);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, width, height);
-        ctx.drawImage(img, 0, 0, width, height);
-        canvas.toBlob((pngBlob) => {
-          if (pngBlob) {
-            const filename = `${this.slugify(filenameBase)}.png`;
-            this.triggerDownload(pngBlob, filename);
-            this.toast.success('PNG Diagram Exported', filename);
-          }
-        }, 'image/png');
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        this.toast.error('PNG Export Failed', 'Your browser could not create a drawing surface.');
+        return;
       }
+      ctx.scale(scale, scale);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, branded.width, branded.height);
+      ctx.drawImage(img, 0, 0, branded.width, branded.height);
       URL.revokeObjectURL(url);
+      canvas.toBlob((pngBlob) => {
+        if (!pngBlob) {
+          this.toast.error('PNG Export Failed', 'The image was too large to create.');
+          return;
+        }
+        const filename = `${this.slugify(filenameBase)}.png`;
+        this.triggerDownload(pngBlob, filename);
+        this.toast.success('PNG Diagram Exported', filename);
+      }, 'image/png');
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      this.toast.error('PNG Export Failed', 'Could not rasterise SVG element.');
+      this.toast.error('PNG Export Failed', 'Could not turn the diagram into an image.');
     };
     img.src = url;
   }
 
   exportProjectReportPdf(project: Project): void {
-    const cpm = calculateCriticalPath(project);
-    const resSummary = calculateResourceUtilisation(project);
-    const riskSummary = evaluateProjectRisks(project);
-
-    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-    let y = 18;
-
-    const ensurePage = (neededMm: number): void => {
-      if (y + neededMm > 276) {
-        doc.addPage();
-        y = 18;
-      }
-    };
-
-    // Header Banner
-    doc.setFillColor(79, 6, 6); // #4F0606
-    doc.rect(14, 12, 182, 20, 'F');
-    doc.setTextColor(255, 255, 255);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(14);
-    doc.text('FlowPart — Executive Project Intelligence Report', 19, 21);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.text(`Generated: ${format(new Date(), 'yyyy-MM-dd HH:mm')}  |  Owner: ${project.owner}`, 19, 27.5);
-
-    y = 40;
-    doc.setTextColor(41, 36, 36);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(13);
-    doc.text(project.name, 14, y);
-    y += 6;
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.5);
-    doc.setTextColor(117, 107, 107);
-    const descLines = doc.splitTextToSize(project.description || 'No description.', 180);
-    doc.text(descLines, 14, y);
-    y += descLines.length * 4.5 + 4;
-
-    // Summary Metrics Grid
-    const completedTasks = project.tasks.filter((t) => t.status === 'completed').length;
-    const avgPct =
-      project.tasks.length > 0
-        ? Math.round(
-            project.tasks.reduce((s, t) => s + t.completionPercentage, 0) /
-              project.tasks.length
-          )
-        : 0;
-
-    doc.setDrawColor(233, 226, 226);
-    doc.setFillColor(248, 247, 247);
-    doc.roundedRect(14, y, 182, 22, 2, 2, 'FD');
-    doc.setTextColor(41, 36, 36);
-    doc.setFontSize(9);
-    doc.setFont('helvetica', 'bold');
-    doc.text(`Status: ${project.status.toUpperCase()}`, 19, y + 7);
-    doc.text(`Start: ${project.startDate}`, 72, y + 7);
-    doc.text(`Target End: ${project.targetCompletionDate}`, 125, y + 7);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`CPM Est. End: ${cpm.estimatedCompletionDate} (${cpm.totalDurationDays}d)`, 19, y + 15);
-    doc.text(`Tasks: ${completedTasks}/${project.tasks.length} (${avgPct}%)`, 88, y + 15);
-    doc.text(`High Risks: ${riskSummary.highPriorityRisks.length}`, 148, y + 15);
-    y += 30;
-
-    // Critical Path & Schedule Section
-    ensurePage(24);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
-    doc.setTextColor(79, 6, 6);
-    doc.text('1. Schedule & Critical Path Analysis (CPM)', 14, y);
-    y += 6;
-
-    doc.setFontSize(8.5);
-    doc.setTextColor(41, 36, 36);
-    for (const t of project.tasks) {
-      ensurePage(8);
-      const s = cpm.schedules[t.id];
-      const critTag = s?.isCritical ? '[CRITICAL]' : `[Float: ${s?.totalFloatDays ?? 0}d]`;
-      doc.setFont('helvetica', s?.isCritical ? 'bold' : 'normal');
-      doc.text(
-        `• ${t.wbsCode ? t.wbsCode + ' ' : ''}${t.name.slice(0, 44)}`,
-        16,
-        y
-      );
-      doc.text(
-        `${t.startDate} -> ${t.dueDate} | ${t.completionPercentage}% | ${critTag}`,
-        112,
-        y
-      );
-      y += 5.5;
+    try {
+      const doc = buildProjectReportPdf(project);
+      const filename = `${this.slugify(project.name)}-executive-report.pdf`;
+      this.triggerDownload(doc.output('blob'), filename);
+      this.toast.success('PDF Report Exported', filename);
+    } catch (err) {
+      console.error('PDF export failed', err);
+      this.toast.error('PDF Export Failed', err instanceof Error ? err.message : 'Could not build the report.');
     }
-    y += 4;
-
-    // Milestones Section
-    ensurePage(20);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
-    doc.setTextColor(79, 6, 6);
-    doc.text('2. Milestones', 14, y);
-    y += 6;
-    doc.setFontSize(8.5);
-    doc.setTextColor(41, 36, 36);
-    for (const m of project.milestones) {
-      ensurePage(7);
-      doc.setFont('helvetica', 'normal');
-      doc.text(
-        `• ${m.name} — Target: ${m.targetDate} (${m.completed ? 'Completed' : 'Pending'})`,
-        16,
-        y
-      );
-      y += 5.5;
-    }
-    y += 4;
-
-    // Resource Allocation Section
-    ensurePage(22);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
-    doc.setTextColor(79, 6, 6);
-    doc.text('3. Resource Utilisation Summary', 14, y);
-    y += 6;
-    doc.setFontSize(8.5);
-    doc.setTextColor(41, 36, 36);
-    for (const ev of resSummary.evaluations) {
-      ensurePage(7);
-      doc.setFont('helvetica', ev.overallocated ? 'bold' : 'normal');
-      doc.text(
-        `• ${ev.resource.name} (${ev.resource.type}) — Avg: ${ev.averageUtilisationPercent}%, Peak: ${ev.peakUtilisationPercent}% ${
-          ev.overallocated ? '[OVERALLOCATED]' : ''
-        }`,
-        16,
-        y
-      );
-      y += 5.5;
-    }
-    y += 4;
-
-    // Risk Register Section
-    ensurePage(22);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(11);
-    doc.setTextColor(79, 6, 6);
-    doc.text('4. Risk Register & Mitigations', 14, y);
-    y += 6;
-    doc.setFontSize(8.5);
-    doc.setTextColor(41, 36, 36);
-    for (const er of riskSummary.evaluatedRisks) {
-      ensurePage(11);
-      doc.setFont('helvetica', 'bold');
-      doc.text(
-        `• [${er.severity.toUpperCase()} - Score ${er.score}] ${er.risk.name} (${er.risk.category})`,
-        16,
-        y
-      );
-      y += 4.5;
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(117, 107, 107);
-      const mitLines = doc.splitTextToSize(`Mitigation: ${er.risk.mitigationStrategy}`, 174);
-      doc.text(mitLines, 20, y);
-      doc.setTextColor(41, 36, 36);
-      y += mitLines.length * 4.2 + 2;
-    }
-
-    const filename = `${this.slugify(project.name)}-executive-report.pdf`;
-    doc.save(filename);
-    this.toast.success('PDF Report Exported', filename);
   }
 }

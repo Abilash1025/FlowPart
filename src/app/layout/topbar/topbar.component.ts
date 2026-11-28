@@ -11,6 +11,7 @@ import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { ExportService } from '../../core/services/export.service';
+import { HelpService } from '../../core/services/help.service';
 import {
   ProjectStateService,
   SearchHit,
@@ -18,8 +19,10 @@ import {
 import { IconComponent } from '../../shared/components/icon/icon.component';
 
 const ROUTE_TITLES: Record<string, string> = {
+  '/today': 'Today',
+  '/my-tasks': 'My Tasks',
   '/dashboard': 'Dashboard',
-  '/projects': 'Projects & WBS',
+  '/projects': 'Projects and Tasks',
   '/visual-workspace': 'Visual Workspace',
   '/lifecycle-manager': 'Lifecycle Manager',
   '/timeline-planner': 'Timeline Planner',
@@ -28,8 +31,8 @@ const ROUTE_TITLES: Record<string, string> = {
   '/resource-planner': 'Resource Planner',
   '/risk-analysis': 'Risk Analysis',
   '/process-intelligence': 'Process Intelligence',
-  '/reports': 'Reports & Exports',
-  '/settings': 'Application Settings',
+  '/reports': 'Reports and Backups',
+  '/settings': 'Settings',
 };
 
 @Component({
@@ -217,6 +220,17 @@ const ROUTE_TITLES: Record<string, string> = {
           }
         </div>
 
+        <button
+          type="button"
+          class="fp-btn fp-btn-sm fp-btn-soft"
+          (click)="helpService.open()"
+          title="Quick guide for this page"
+          aria-label="Open help for this page"
+        >
+          <app-icon name="circle-help" [size]="14" />
+          <span class="d-none d-md-inline">Help</span>
+        </button>
+
         <!-- User-independent Settings button -->
         <a
           routerLink="/settings"
@@ -232,16 +246,20 @@ const ROUTE_TITLES: Record<string, string> = {
   styles: [
     `
       .fp-topbar {
-        height: 58px;
-        background: var(--fp-bg-main);
-        border-bottom: 1px solid var(--fp-border);
-        padding: 0 20px;
+        height: 64px;
+        margin: 12px 16px 0;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.86);
+        backdrop-filter: blur(16px) saturate(1.4);
+        border: 1px solid rgba(79, 6, 6, 0.09);
+        box-shadow: 0 2px 4px rgba(41, 36, 36, 0.04), 0 14px 32px rgba(79, 6, 6, 0.08);
+        padding: 0 18px;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 14px;
         position: sticky;
-        top: 0;
+        top: 12px;
         z-index: 35;
       }
       .fp-topbar-left,
@@ -267,7 +285,8 @@ const ROUTE_TITLES: Record<string, string> = {
       }
       .fp-crumb-current {
         color: var(--fp-text-primary);
-        font-weight: 600;
+        font-weight: 800;
+        letter-spacing: -0.01em;
       }
       .fp-divider {
         width: 1px;
@@ -278,15 +297,16 @@ const ROUTE_TITLES: Record<string, string> = {
         display: flex;
         align-items: center;
         gap: 7px;
+        white-space: nowrap;
       }
       .fp-project-select {
         border: 1px solid var(--fp-border);
-        border-radius: var(--fp-radius-sm);
+        border-radius: 999px;
         background: var(--fp-bg-secondary);
         color: var(--fp-text-primary);
         font-size: 12.5px;
-        font-weight: 600;
-        padding: 5px 10px;
+        font-weight: 700;
+        padding: 6px 14px;
         max-width: 240px;
       }
       .fp-search-wrap {
@@ -314,15 +334,16 @@ const ROUTE_TITLES: Record<string, string> = {
       }
       .fp-search-input {
         width: 100%;
-        padding: 6px 10px 6px 29px;
+        padding: 8px 12px 8px 32px;
         font-size: 12.5px;
         border: 1px solid var(--fp-border);
-        border-radius: var(--fp-radius-sm);
+        border-radius: 999px;
         background: var(--fp-bg-secondary);
         color: var(--fp-text-primary);
       }
       .fp-search-input:focus {
         background: var(--fp-bg-main);
+        box-shadow: var(--fp-shadow-focus);
       }
       .fp-search-popover {
         position: absolute;
@@ -333,8 +354,8 @@ const ROUTE_TITLES: Record<string, string> = {
         overflow-y: auto;
         background: var(--fp-bg-main);
         border: 1px solid var(--fp-border);
-        border-radius: var(--fp-radius-md);
-        box-shadow: var(--fp-shadow-md);
+        border-radius: 16px;
+        box-shadow: var(--fp-shadow-elev-3);
         padding: 6px;
         z-index: 100;
       }
@@ -350,7 +371,7 @@ const ROUTE_TITLES: Record<string, string> = {
         cursor: pointer;
       }
       .fp-search-hit:hover {
-        background: var(--fp-bg-secondary);
+        background: var(--fp-bg-hover);
       }
       .fp-save-pill {
         display: inline-flex;
@@ -379,8 +400,8 @@ const ROUTE_TITLES: Record<string, string> = {
         width: 235px;
         background: var(--fp-bg-main);
         border: 1px solid var(--fp-border);
-        border-radius: var(--fp-radius-md);
-        box-shadow: var(--fp-shadow-md);
+        border-radius: 16px;
+        box-shadow: var(--fp-shadow-elev-3);
         padding: 6px;
         z-index: 100;
       }
@@ -406,7 +427,7 @@ const ROUTE_TITLES: Record<string, string> = {
         text-align: left;
       }
       .fp-dropdown-item:hover:not(:disabled) {
-        background: var(--fp-bg-secondary);
+        background: var(--fp-bg-hover);
         color: var(--fp-primary);
       }
       .fp-dropdown-item:disabled {
@@ -424,6 +445,7 @@ const ROUTE_TITLES: Record<string, string> = {
 export class TopbarComponent {
   readonly state = inject(ProjectStateService);
   private readonly exportService = inject(ExportService);
+  readonly helpService = inject(HelpService);
   private readonly router = inject(Router);
 
   searchQuery = '';
