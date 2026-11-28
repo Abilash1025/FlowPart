@@ -38,10 +38,11 @@ describe('HelpCenterComponent (animated "How it works" page)', () => {
     expect(items()[1].getAttribute('aria-current')).toBeNull();
   });
 
-  it('keeps the tour button inside the lesson picker, so it stays in view with the list', () => {
-    const picker = query(fixture, '.fp-hc-list')!;
-    expect(picker.querySelector('.fp-hc-tour button')).not.toBeNull();
-    expect(picker.querySelectorAll('.fp-hc-item').length).toBe(HELP_LESSONS.length);
+  it('keeps the title and the tour button in the fixed top section, above the lesson list', () => {
+    const top = query(fixture, '.fp-hc-top')!;
+    expect(top.querySelector('.fp-page-title')!.textContent).toContain('How FlowPart works');
+    expect(buttonByText('Play the whole tour')!.closest('.fp-hc-top')).toBe(top);
+    expect(query(fixture, '.fp-hc-list')!.querySelectorAll('.fp-hc-item').length).toBe(HELP_LESSONS.length);
   });
 
   it('does not label any lesson as Advanced, because every tool is always in the menu', () => {

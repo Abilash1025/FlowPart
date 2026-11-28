@@ -17,32 +17,30 @@ import {
   imports: [RouterLink, IconComponent, HelpDemoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="fp-page-header">
-      <div>
-        <h1 class="fp-page-title">How FlowPart works</h1>
-        <p class="fp-page-desc">
-          Short animated lessons. Pick one on the left, or play the whole tour and sit back.
-        </p>
-      </div>
-    </div>
+    <div class="fp-hc-layout">
+      <!-- Top section: stays fixed while only the lesson text scrolls. -->
+      <header class="fp-hc-top">
+        <div class="fp-hc-heading">
+          <h1 class="fp-page-title">How FlowPart works</h1>
+          <p class="fp-page-desc">
+            Short animated lessons. Pick one on the left, or play the whole tour and sit back.
+          </p>
+        </div>
+        @if (touring()) {
+          <button type="button" class="fp-btn" (click)="stopTour()">
+            <app-icon name="square" [size]="14" />
+            <span>Stop tour</span>
+          </button>
+        } @else {
+          <button type="button" class="fp-btn fp-btn-primary" (click)="startTour()">
+            <app-icon name="play" [size]="14" />
+            <span>Play the whole tour</span>
+          </button>
+        }
+      </header>
 
-    <div class="row g-3">
-      <div class="col-12 col-lg-4 col-xl-3 fp-hc-side">
-        <!-- The tour button and the lesson picker stay in view while the lesson text scrolls. -->
-        <nav class="fp-hc-list fp-card" aria-label="Lessons and tour">
-          <div class="fp-hc-tour">
-            @if (touring()) {
-              <button type="button" class="fp-btn w-100" (click)="stopTour()">
-                <app-icon name="square" [size]="14" />
-                <span>Stop tour</span>
-              </button>
-            } @else {
-              <button type="button" class="fp-btn fp-btn-primary w-100" (click)="startTour()">
-                <app-icon name="play" [size]="14" />
-                <span>Play the whole tour</span>
-              </button>
-            }
-          </div>
+      <!-- The ten lessons: fixed on the left (a strip of numbers on phones). -->
+      <nav class="fp-hc-list fp-card" aria-label="Lessons">
           <ol>
             @for (l of lessons; track l.id; let i = $index) {
               <li>
@@ -62,10 +60,10 @@ import {
               </li>
             }
           </ol>
-        </nav>
-      </div>
+      </nav>
 
-      <div class="col-12 col-lg-8 col-xl-9">
+      <!-- The lesson text: the only part that scrolls on desktop. -->
+      <div class="fp-hc-main">
         <section class="fp-card fp-hc-stage" [class.fp-demo-paused]="paused()" aria-labelledby="fp-hc-title">
           <div class="fp-hc-screen" role="img" [attr.aria-label]="'Animated picture: ' + lesson().title">
             @for (key of demoKeys(); track key) {
@@ -141,14 +139,98 @@ import {
   `,
   styles: [
     `
-      .fp-hc-list {
-        padding: 8px;
-        position: sticky;
-        top: 96px;
-        align-self: start;
+      /* Desktop: the top section and the lesson list stay fixed; only the lesson text scrolls. */
+      .fp-hc-layout {
+        display: grid;
+        grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        column-gap: 20px;
+        row-gap: 12px;
+        height: calc(100vh - 140px);
+        min-height: 360px;
       }
-      .fp-hc-tour {
-        margin-bottom: 8px;
+      .fp-hc-top {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        min-width: 0;
+      }
+      .fp-hc-heading {
+        min-width: 0;
+      }
+      .fp-hc-heading .fp-page-desc {
+        margin: 0;
+      }
+      .fp-hc-list {
+        grid-column: 1;
+        grid-row: 2;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 8px;
+      }
+      /* Wide screens: the lesson card fills the full height beside the lesson text,
+         and the ten lessons share that height evenly. */
+      @media (min-width: 992px) {
+        .fp-hc-list {
+          display: flex;
+          flex-direction: column;
+          align-self: stretch;
+        }
+        .fp-hc-list ol {
+          flex: 1;
+        }
+        .fp-hc-list ol > li {
+          display: flex;
+          flex: 1 1 0;
+          min-height: 0;
+        }
+        .fp-hc-item {
+          height: 100%;
+        }
+      }
+      /* Shorter laptop screens: tighten the header and the lesson rows so all ten still fit. */
+      @media (min-width: 992px) and (max-height: 720px) {
+        .fp-hc-heading .fp-page-desc {
+          display: none;
+        }
+        .fp-hc-list {
+          padding: 6px;
+        }
+        .fp-hc-item {
+          padding: 3px 8px;
+        }
+      }
+      /* Very short screens: show the numbers only; the lesson title is shown beside the picture. */
+      @media (min-width: 992px) and (max-height: 600px) {
+        .fp-hc-item {
+          position: relative;
+          padding: 0 8px;
+        }
+        .fp-hc-item .fp-hc-text {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          margin: -1px;
+          overflow: hidden;
+          clip: rect(0 0 0 0);
+          white-space: nowrap;
+          border: 0;
+        }
+        .fp-hc-item .fp-hc-num {
+          width: 24px;
+          height: 24px;
+          font-size: 12px;
+        }
+      }
+      .fp-hc-main {
+        grid-column: 2;
+        grid-row: 2;
+        min-height: 0;
+        overflow-y: auto;
+        padding-right: 4px;
       }
       .fp-hc-list ol {
         list-style: none;
@@ -321,21 +403,50 @@ import {
         color: var(--fp-primary-dark);
         font-size: 13px;
       }
-      /* Phones and tablets: the tour button and all ten lesson numbers form one compact strip
-         that stays at the top while the lesson text scrolls. The titles are hidden visually but
-         stay in the accessibility tree. */
+      /* Phones and tablets: the title, the tour button and the ten lesson numbers stay pinned at the
+         top; only the lesson text scrolls underneath. The lesson titles are hidden visually but stay
+         in the accessibility tree. */
       @media (max-width: 991.98px) {
-        /* The column is pinned, not the card inside it: the page row is as tall as the whole lesson,
-           so the strip can stay at the top all the way down. */
-        .fp-hc-side {
+        .fp-hc-layout {
+          display: block;
+          height: auto;
+          min-height: 0;
+        }
+        .fp-hc-top {
           position: sticky;
-          top: 8px;
-          z-index: 5;
+          top: 0;
+          z-index: 6;
+          height: 88px;
+          flex-direction: column;
+          align-items: stretch;
+          justify-content: center;
+          gap: 8px;
+          padding: 8px 0 4px;
+          background: var(--fp-bg-main);
+        }
+        .fp-hc-heading .fp-page-desc {
+          display: none;
+        }
+        .fp-hc-heading .fp-page-title {
+          font-size: 24px;
+          margin: 0;
+        }
+        .fp-hc-top .fp-btn {
+          width: 100%;
+          justify-content: center;
         }
         .fp-hc-list {
-          position: static;
-          padding: 8px;
+          position: sticky;
+          top: 88px;
+          z-index: 5;
+          max-height: none;
+          overflow: visible;
+          margin-bottom: 12px;
           box-shadow: 0 8px 18px rgba(41, 36, 36, 0.08);
+        }
+        .fp-hc-main {
+          overflow: visible;
+          padding-right: 0;
         }
         .fp-hc-list ol {
           display: grid;
