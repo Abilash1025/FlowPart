@@ -11,12 +11,25 @@ const DEFAULT_PREFS: AppPreferences = {
   lastBackupAt: null,
   compactDensity: false,
   dismissedGettingStarted: false,
-  experienceMode: 'simple',
+  insightsOpen: false,
   audience: null,
   onboardingDone: false,
   remindersEnabled: false,
   lastReminderOn: null,
 };
+
+/** The old Simple / Advanced setting, kept only so saved settings can be converted once. */
+interface LegacyPreferences {
+  experienceMode?: 'simple' | 'advanced';
+}
+
+/**
+ * Converts the old menu setting. Settings saved before Simple mode existed had no value,
+ * and they showed every tool, so they open the Insights group too.
+ */
+function insightsFromLegacy(experienceMode: LegacyPreferences['experienceMode']): boolean {
+  return experienceMode !== 'simple';
+}
 
 @Injectable({ providedIn: 'root' })
 export class PreferencesService {
@@ -26,11 +39,13 @@ export class PreferencesService {
     try {
       const raw = localStorage.getItem(PREFS_KEY);
       if (!raw) return { ...DEFAULT_PREFS };
-      const parsed = JSON.parse(raw) as Partial<AppPreferences>;
-      // Settings saved before Simple mode existed: keep everything visible until the user chooses.
-      const legacy = parsed.experienceMode === undefined ? { experienceMode: 'advanced' as const } : {};
-      return { ...DEFAULT_PREFS, ...legacy, ...parsed };
-    } catch {
+      const parsed = JSON.parse(raw) as Partial<AppPreferences> & LegacyPreferences;
+      const { experienceMode, ...saved } = parsed;
+      const insightsOpen = saved.insightsOpen ?? insightsFromLegacy(experienceMode);
+      return { ...DEFAULT_PREFS, ...saved, insightsOpen };
+    } catch (error) {
+      // Corrupt settings are replaced by defaults; log it so the cause is visible while debugging.
+      console.warn('FlowPart: saved preferences could not be read, using defaults.', error);
       return { ...DEFAULT_PREFS };
     }
   }
@@ -40,9 +55,14 @@ export class PreferencesService {
     this.prefs.set(next);
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify(next));
-    } catch {
-      // Ignore storage quota errors on lightweight preferences
+    } catch (error) {
+      // Preferences still apply for this visit; they just will not survive a reload.
+      console.warn('FlowPart: preferences could not be saved to this browser.', error);
     }
+  }
+
+  toggleInsights(): void {
+    this.update({ insightsOpen: !this.prefs().insightsOpen });
   }
 
   toggleSidebar(): void {

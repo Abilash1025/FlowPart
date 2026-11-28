@@ -11,6 +11,7 @@ import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { ExportService } from '../../core/services/export.service';
+import { LayoutStateService } from '../../core/services/layout-state.service';
 import { HelpService } from '../../core/services/help.service';
 import {
   ProjectStateService,
@@ -44,6 +45,17 @@ const ROUTE_TITLES: Record<string, string> = {
   template: `
     <header class="fp-topbar">
       <div class="fp-topbar-left">
+        <!-- Menu button: only on small screens, where the sidebar slides in -->
+        <button
+          type="button"
+          class="fp-btn fp-btn-icon fp-menu-toggle"
+          (click)="layout.toggleMobileNav()"
+          [attr.aria-expanded]="layout.mobileNavOpen()"
+          [attr.aria-label]="layout.mobileNavOpen() ? 'Close menu' : 'Open menu'"
+        >
+          <app-icon [name]="layout.mobileNavOpen() ? 'x' : 'menu'" [size]="18" />
+        </button>
+
         <!-- Breadcrumb -->
         <nav class="fp-breadcrumb" aria-label="Breadcrumb">
           <a routerLink="/dashboard" class="fp-crumb-root">FlowPart</a>
@@ -314,6 +326,9 @@ const ROUTE_TITLES: Record<string, string> = {
         position: relative;
         width: 230px;
       }
+      .fp-menu-toggle {
+        display: none;
+      }
       @media (max-width: 992px) {
         .fp-search-wrap {
           width: 165px;
@@ -323,6 +338,40 @@ const ROUTE_TITLES: Record<string, string> = {
         }
         .fp-divider {
           display: none;
+        }
+      }
+      /* Small screens: the bar wraps onto two rows so nothing runs off the screen.
+         It scrolls away with the page instead of staying pinned, so it does not cover content. */
+      @media (max-width: 991.98px) {
+        .fp-menu-toggle {
+          display: inline-flex;
+        }
+        .fp-topbar {
+          position: static;
+          height: auto;
+          flex-wrap: wrap;
+          margin: 8px 10px 0;
+          padding: 10px 12px;
+          row-gap: 10px;
+          border-radius: 16px;
+        }
+        .fp-topbar-left {
+          flex: 1 1 100%;
+          min-width: 0;
+        }
+        .fp-topbar-right {
+          flex: 1 1 100%;
+          flex-wrap: wrap;
+          justify-content: space-between;
+        }
+        .fp-search-wrap {
+          flex: 1 1 100%;
+          width: 100%;
+          order: -1;
+        }
+        .fp-project-select {
+          max-width: 100%;
+          min-width: 0;
         }
       }
       .fp-search-icon {
@@ -444,6 +493,7 @@ const ROUTE_TITLES: Record<string, string> = {
   ],
 })
 export class TopbarComponent {
+  readonly layout = inject(LayoutStateService);
   readonly state = inject(ProjectStateService);
   private readonly exportService = inject(ExportService);
   readonly helpService = inject(HelpService);

@@ -1,6 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { ExperienceMode } from '../../core/models/project.model';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter } from 'rxjs';
+import { LayoutStateService } from '../../core/services/layout-state.service';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 
@@ -10,21 +13,20 @@ interface NavItem {
   icon: string;
   hint: string;
   group: NavGroup;
-  /** Hidden in Simple mode. */
-  advanced: boolean;
 }
 
-type NavGroup = 'Everyday' | 'Overview' | 'Plan' | 'Analyse' | 'Share & settings';
+type NavGroup = 'Overview' | 'Tasks' | 'Diagrams' | 'Insights' | 'Share & settings';
 
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, IconComponent],
+  imports: [RouterLink, RouterLinkActive, IconComponent, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.fp-nav-open]': 'layout.mobileNavOpen()' },
   template: `
     <aside class="fp-sidebar" [class.collapsed]="collapsed()">
       <div class="fp-brand-header">
-        <a [routerLink]="home()" class="fp-brand-link" title="FlowPart: plan your work">
+        <a [routerLink]="home" class="fp-brand-link" title="FlowPart: plan your work" (click)="layout.closeMobileNav()">
           <div class="fp-brand-mark" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
               <rect x="2.5" y="3" width="7" height="7" rx="2" fill="#FFFFFF" />
@@ -36,7 +38,7 @@ type NavGroup = 'Everyday' | 'Overview' | 'Plan' | 'Analyse' | 'Share & settings
           @if (!collapsed()) {
             <div class="fp-brand-text">
               <span class="fp-brand-name">FlowPart</span>
-              <span class="fp-brand-tag">{{ tagline() }}</span>
+              <span class="fp-brand-tag">{{ tagline }}</span>
             </div>
           }
         </a>
@@ -53,43 +55,75 @@ type NavGroup = 'Everyday' | 'Overview' | 'Plan' | 'Analyse' | 'Share & settings
       </div>
 
       <nav class="fp-nav-scroll" aria-label="Primary Navigation">
-        @for (grp of navGroups(); track grp) {
-          @if (!collapsed()) {
-            <div class="fp-nav-group-label">{{ grp }}</div>
-          }
-          @for (item of itemsForGroup(grp); track item.route) {
-            <a
-              [routerLink]="item.route"
-              routerLinkActive="active"
-              class="fp-nav-item"
-              [title]="item.label + ' — ' + item.hint"
-            >
-              <app-icon [name]="item.icon" [size]="17" />
-              @if (!collapsed()) {
-                <span class="fp-nav-label">{{ item.label }}</span>
-              }
-            </a>
+        @for (grp of navGroups; track grp) {
+          @if (grp === 'Insights') {
+            @if (!collapsed()) {
+              <button
+                type="button"
+                class="fp-nav-group-toggle"
+                [attr.aria-expanded]="insightsOpen()"
+                aria-controls="fp-insights-list"
+                (click)="prefs.toggleInsights()"
+              >
+                <span>Insights</span>
+                <span class="fp-chevron" [class.open]="insightsOpen()" aria-hidden="true">
+                  <app-icon name="chevron-down" [size]="14" />
+                </span>
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="fp-nav-item justify-content-center w-100 border-0 bg-transparent"
+                [attr.aria-expanded]="insightsOpen()"
+                [title]="insightsOpen() ? 'Hide Insights' : 'Show Insights'"
+                (click)="prefs.toggleInsights()"
+              >
+                <app-icon name="layers" [size]="17" />
+              </button>
+            }
+            @if (insightsOpen()) {
+              <div id="fp-insights-list" class="fp-insights-list">
+                @for (item of itemsForGroup(grp); track item.route) {
+                  <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item }" />
+                }
+              </div>
+            }
+          } @else {
+            @if (!collapsed()) {
+              <div class="fp-nav-group-label">{{ grp }}</div>
+            }
+            @for (item of itemsForGroup(grp); track item.route) {
+              <ng-container *ngTemplateOutlet="navLink; context: { $implicit: item }" />
+            }
           }
         }
       </nav>
 
+      <ng-template #navLink let-item>
+        <a
+          [routerLink]="item.route"
+          routerLinkActive="active"
+          class="fp-nav-item"
+          [title]="item.label + ' — ' + item.hint"
+          (click)="layout.closeMobileNav()"
+        >
+          <app-icon [name]="item.icon" [size]="17" />
+          @if (!collapsed()) {
+            <span class="fp-nav-label">{{ item.label }}</span>
+          }
+        </a>
+      </ng-template>
+
       <div class="fp-sidebar-footer">
         @if (!collapsed()) {
-          <div class="fp-mode" role="group" aria-label="Choose how much to show">
-            <button type="button" class="fp-mode-btn" [class.active]="mode() === 'simple'" [attr.aria-pressed]="mode() === 'simple'" (click)="setMode('simple')" title="Show only the everyday tools">Simple</button>
-            <button type="button" class="fp-mode-btn" [class.active]="mode() === 'advanced'" [attr.aria-pressed]="mode() === 'advanced'" (click)="setMode('advanced')" title="Show every planning tool">Advanced</button>
-          </div>
-          <div class="d-flex align-items-center justify-content-between px-1 mt-2">
+          <div class="d-flex align-items-center justify-content-between px-1">
             <span style="font-size: 11px; color: var(--fp-text-muted)">FlowPart v1.1.0</span>
-            <a routerLink="/settings" class="fp-footer-shortcut" title="Storage & Settings">
+            <a routerLink="/settings" class="fp-footer-shortcut" title="Storage & Settings" (click)="layout.closeMobileNav()">
               <app-icon name="settings" [size]="14" />
               <span>Settings</span>
             </a>
           </div>
         } @else {
-          <button type="button" class="fp-nav-item justify-content-center w-100 border-0 bg-transparent mb-1" (click)="setMode(mode() === 'simple' ? 'advanced' : 'simple')" [title]="mode() === 'simple' ? 'Simple mode. Click for Advanced' : 'Advanced mode. Click for Simple'">
-            <app-icon [name]="mode() === 'simple' ? 'sun' : 'layout-dashboard'" [size]="17" />
-          </button>
           <a routerLink="/settings" class="fp-nav-item justify-content-center" title="Settings">
             <app-icon name="settings" [size]="17" />
           </a>
@@ -257,32 +291,61 @@ type NavGroup = 'Everyday' | 'Overview' | 'Plan' | 'Analyse' | 'Share & settings
         border-top: 1px solid rgba(79, 6, 6, 0.07);
         position: relative;
       }
-      .fp-mode {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 3px;
-        padding: 3px;
-        border: 1px solid var(--fp-border);
-        border-radius: 12px;
-        background: #fbf8f8;
-      }
-      .fp-mode-btn {
+      .fp-nav-group-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
         border: none;
         background: transparent;
-        border-radius: 9px;
-        padding: 6px 0;
-        font-size: 12px;
-        font-weight: 700;
-        color: var(--fp-text-secondary);
+        padding: 14px 12px 6px;
+        font-size: 10.5px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        color: var(--fp-text-muted);
         cursor: pointer;
-        transition: all 0.16s var(--fp-ease);
+        border-radius: 8px;
       }
-      .fp-mode-btn:hover {
+      .fp-nav-group-toggle:hover {
         color: var(--fp-primary);
       }
-      .fp-mode-btn.active {
-        background: var(--fp-primary);
-        color: #ffffff;
+      .fp-nav-group-toggle:focus-visible {
+        outline: 2px solid var(--fp-primary);
+        outline-offset: 2px;
+      }
+      .fp-chevron {
+        display: inline-flex;
+        transition: transform 0.18s var(--fp-ease);
+      }
+      .fp-chevron.open {
+        transform: rotate(180deg);
+      }
+      .fp-insights-list {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      /* Small screens: the menu slides in over the page from the top bar button. */
+      @media (max-width: 991.98px) {
+        .fp-sidebar {
+          position: fixed;
+          top: 10px;
+          bottom: 10px;
+          left: 10px;
+          width: min(262px, calc(100vw - 20px));
+          height: auto;
+          margin: 0;
+          z-index: 1040;
+          transform: translateX(calc(-100% - 24px));
+          transition: transform 0.22s var(--fp-ease);
+        }
+        :host(.fp-nav-open) .fp-sidebar {
+          transform: none;
+        }
+        .fp-collapse-btn {
+          display: none;
+        }
       }
       .fp-footer-shortcut {
         display: inline-flex;
@@ -306,41 +369,55 @@ type NavGroup = 'Everyday' | 'Overview' | 'Plan' | 'Analyse' | 'Share & settings
 })
 export class SidebarComponent {
   readonly prefs = inject(PreferencesService);
-  readonly collapsed = computed(() => this.prefs.prefs().sidebarCollapsed);
+  readonly layout = inject(LayoutStateService);
+  private readonly router = inject(Router);
 
-  readonly mode = computed<ExperienceMode>(() => this.prefs.prefs().experienceMode);
-  readonly home = computed(() => (this.mode() === 'simple' ? '/today' : '/dashboard'));
-  readonly tagline = computed(() => (this.mode() === 'simple' ? 'Plan your day' : 'Project Intelligence'));
+  /** The icon-only view is a desktop choice; on small screens the menu always shows its labels. */
+  readonly collapsed = computed(() => this.prefs.prefs().sidebarCollapsed && !this.layout.isNarrow());
+  readonly insightsOpen = computed(() => this.prefs.prefs().insightsOpen);
 
-  private readonly allGroups: NavGroup[] = ['Everyday', 'Overview', 'Plan', 'Analyse', 'Share & settings'];
-  readonly navGroups = computed<NavGroup[]>(() =>
-    this.allGroups.filter((g) => this.itemsForGroup(g).length > 0)
-  );
+  /** Every user lands on Today, so the brand always points there. */
+  readonly home = '/today';
+  readonly tagline = 'Plan your day';
+
+  readonly navGroups: NavGroup[] = ['Overview', 'Tasks', 'Diagrams', 'Insights', 'Share & settings'];
 
   private readonly navItems: NavItem[] = [
-    { label: 'Today', route: '/today', icon: 'sun', group: 'Everyday', advanced: false, hint: 'What to do today and how your week is going' },
-    { label: 'My Tasks', route: '/my-tasks', icon: 'list-todo', group: 'Everyday', advanced: false, hint: 'All your tasks as a list, board or calendar' },
-    { label: 'Projects', route: '/projects', icon: 'folder-kanban', group: 'Everyday', advanced: false, hint: 'Create projects and manage tasks, team and risks' },
-    { label: 'Dashboard', route: '/dashboard', icon: 'layout-dashboard', group: 'Overview', advanced: true, hint: 'See all your projects at a glance' },
-    { label: 'Visual Workspace', route: '/visual-workspace', icon: 'network', group: 'Plan', advanced: true, hint: 'Draw your project as a diagram' },
-    { label: 'Lifecycle Manager', route: '/lifecycle-manager', icon: 'git-commit-horizontal', group: 'Plan', advanced: true, hint: 'Set the stages your project moves through' },
-    { label: 'Timeline Planner', route: '/timeline-planner', icon: 'gantt-chart', group: 'Plan', advanced: true, hint: 'See every task on a calendar' },
-    { label: 'Dependency Explorer', route: '/dependency-explorer', icon: 'git-branch', group: 'Analyse', advanced: true, hint: 'Find which tasks decide your finish date' },
-    { label: 'Scenario Lab', route: '/scenario-lab', icon: 'flask-conical', group: 'Analyse', advanced: true, hint: 'Test what-if changes safely' },
-    { label: 'Resource Planner', route: '/resource-planner', icon: 'users', group: 'Analyse', advanced: true, hint: 'See who is overloaded' },
-    { label: 'Risk Analysis', route: '/risk-analysis', icon: 'shield-alert', group: 'Analyse', advanced: true, hint: 'Rank what could go wrong' },
-    { label: 'Process Intelligence', route: '/process-intelligence', icon: 'activity', group: 'Analyse', advanced: true, hint: 'Find bottlenecks from a CSV of past work' },
-    { label: 'Reports', route: '/reports', icon: 'file-bar-chart-2', group: 'Share & settings', advanced: false, hint: 'Download PDF, CSV and image files' },
-    { label: 'How it works', route: '/help', icon: 'life-buoy', group: 'Share & settings', advanced: false, hint: 'Short animated lessons for every feature' },
-    { label: 'Settings', route: '/settings', icon: 'settings', group: 'Share & settings', advanced: false, hint: 'Backups and local storage' },
+    { label: 'Dashboard', route: '/dashboard', icon: 'layout-dashboard', group: 'Overview', hint: 'See all your projects at a glance' },
+    { label: 'Today', route: '/today', icon: 'sun', group: 'Tasks', hint: 'What to do today and how your week is going' },
+    { label: 'My Tasks', route: '/my-tasks', icon: 'list-todo', group: 'Tasks', hint: 'All your tasks as a list, board or calendar' },
+    { label: 'Projects', route: '/projects', icon: 'folder-kanban', group: 'Tasks', hint: 'Create projects and manage tasks, team and risks' },
+    { label: 'Visual Workspace', route: '/visual-workspace', icon: 'network', group: 'Diagrams', hint: 'Draw your project as a mind map or flowchart' },
+    { label: 'Timeline Planner', route: '/timeline-planner', icon: 'gantt-chart', group: 'Diagrams', hint: 'See every task as bars on a calendar' },
+    { label: 'Lifecycle Manager', route: '/lifecycle-manager', icon: 'git-commit-horizontal', group: 'Diagrams', hint: 'Set the stages your project moves through' },
+    { label: 'Dependency Explorer', route: '/dependency-explorer', icon: 'git-branch', group: 'Insights', hint: 'Find which tasks decide your finish date' },
+    { label: 'Scenario Lab', route: '/scenario-lab', icon: 'flask-conical', group: 'Insights', hint: 'Test what-if changes safely' },
+    { label: 'Resource Planner', route: '/resource-planner', icon: 'users', group: 'Insights', hint: 'See who is overloaded' },
+    { label: 'Risk Analysis', route: '/risk-analysis', icon: 'shield-alert', group: 'Insights', hint: 'Rank what could go wrong' },
+    { label: 'Process Intelligence', route: '/process-intelligence', icon: 'activity', group: 'Insights', hint: 'Find bottlenecks from a CSV of past work' },
+    { label: 'Reports', route: '/reports', icon: 'file-bar-chart-2', group: 'Share & settings', hint: 'Download PDF, CSV and image files' },
+    { label: 'How it works', route: '/help', icon: 'life-buoy', group: 'Share & settings', hint: 'Short animated lessons for every feature' },
+    { label: 'Settings', route: '/settings', icon: 'settings', group: 'Share & settings', hint: 'Backups and local storage' },
   ];
 
-  itemsForGroup(group: NavGroup): NavItem[] {
-    const simple = this.mode() === 'simple';
-    return this.navItems.filter((i) => i.group === group && (!simple || !i.advanced));
+  constructor() {
+    // Opening an Insights page opens the group, so the current page is always visible in the menu.
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(inject(DestroyRef))
+      )
+      .subscribe((event) => {
+        const onInsightsPage = this.navItems.some(
+          (item) => item.group === 'Insights' && event.urlAfterRedirects.startsWith(item.route)
+        );
+        if (onInsightsPage && !this.prefs.prefs().insightsOpen) {
+          this.prefs.update({ insightsOpen: true });
+        }
+      });
   }
 
-  setMode(mode: ExperienceMode): void {
-    this.prefs.update({ experienceMode: mode });
+  itemsForGroup(group: NavGroup): NavItem[] {
+    return this.navItems.filter((item) => item.group === group);
   }
 }

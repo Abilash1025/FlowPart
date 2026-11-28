@@ -252,8 +252,9 @@ export class CreateProjectModalComponent {
       this.description = '';
       this.state.closeCreateProjectModal();
       if (openTarget === 'workspace') {
-        const simple = this.prefs.prefs().experienceMode === 'simple' || this.tab() !== 'project';
-        await this.router.navigate([simple ? '/my-tasks' : '/visual-workspace']);
+        // Full projects open their diagram; everything else opens the task list.
+        const opensDiagram = this.tab() === 'project';
+        await this.router.navigate([opensDiagram ? '/visual-workspace' : '/my-tasks']);
       }
     } finally {
       this.creating.set(false);

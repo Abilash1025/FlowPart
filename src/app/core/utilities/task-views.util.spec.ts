@@ -93,6 +93,15 @@ describe('Task views', () => {
       expect(g.overdue.length).toBe(0);
     });
 
+    it('counts a task finished just after midnight as done that day, in the user timezone', () => {
+      // Finish times are stored in UTC. Reading the date straight from that text gives the wrong
+      // day in timezones ahead of UTC (for example India between midnight and 5:30 am).
+      let p = project('P', ['Early finish']);
+      p = finish(p, 'Early finish', new Date(2026, 11, 2, 0, 30));
+      const g = groupForToday(rowsOf(p), new Date(2026, 11, 2, 9, 0));
+      expect(g.doneToday.map((r) => r.task.name)).toEqual(['Early finish']);
+    });
+
     it('puts the most important task first within a day', () => {
       const g = groupForToday(rowsOf(project('P', ['Low one !low', 'Critical one !!!', 'High one !high'])), NOW);
       expect(g.today.map((r) => r.task.name)).toEqual(['Critical one', 'High one', 'Low one']);

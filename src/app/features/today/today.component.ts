@@ -229,6 +229,9 @@ const STARTERS: Record<'student' | 'work' | 'manager' | 'mixed', StarterTemplate
         padding: 28px 24px;
         text-align: center;
       }
+      .fp-today-empty .fp-empty-icon {
+        margin: 0 auto 12px;
+      }
       .fp-today-starters {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));

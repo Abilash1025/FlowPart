@@ -41,7 +41,8 @@ export const PAGE_HELP: Record<string, PageHelp> = {
       'Search, or filter by project or tag, to find what you need.',
     ],
     tip: 'Tasks that repeat create the next one automatically when you finish them.',
-  },  '/dashboard': {
+  },
+  '/dashboard': {
     title: 'Dashboard',
     summary: 'Your whole portfolio at a glance: what is on track, what is late, and what is coming next.',
     steps: [
@@ -167,7 +168,7 @@ export const PAGE_HELP: Record<string, PageHelp> = {
 
 /** Returns help for a router URL, ignoring query strings and fragments. */
 export function helpForUrl(url: string): PageHelp {
-  const clean = (url || '/dashboard').split('?')[0].split('#')[0];
+  const clean = (url || '/today').split('?')[0].split('#')[0];
   return PAGE_HELP[clean] ?? DEFAULT_PAGE_HELP;
 }
 

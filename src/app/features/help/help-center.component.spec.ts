@@ -38,9 +38,14 @@ describe('HelpCenterComponent (animated "How it works" page)', () => {
     expect(items()[1].getAttribute('aria-current')).toBeNull();
   });
 
-  it('labels the advanced lesson', () => {
-    const advancedItem = items().find((i) => i.textContent!.includes('Timeline and critical path'))!;
-    expect(advancedItem.textContent).toContain('Advanced');
+  it('keeps the tour button inside the lesson picker, so it stays in view with the list', () => {
+    const picker = query(fixture, '.fp-hc-list')!;
+    expect(picker.querySelector('.fp-hc-tour button')).not.toBeNull();
+    expect(picker.querySelectorAll('.fp-hc-item').length).toBe(HELP_LESSONS.length);
+  });
+
+  it('does not label any lesson as Advanced, because every tool is always in the menu', () => {
+    expect(text(fixture)).not.toContain('Advanced');
   });
 
   it('opens the lesson that is clicked', () => {

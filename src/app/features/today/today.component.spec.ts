@@ -33,7 +33,7 @@ describe('TodayComponent (everyday home screen)', () => {
   describe('for a brand new user', () => {
     it('greets them and shows the title', () => {
       expect(query(fixture, '.fp-page-title')!.textContent).toBe('Today');
-      expect(text(fixture)).toMatch(/Good (morning|afternoon|evening)/);
+      expect(text(fixture)).toMatch(/Good (morning|afternoon|evening)|Working late/);
     });
 
     it('offers starter plans instead of an empty page', () => {

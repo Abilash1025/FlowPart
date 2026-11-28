@@ -58,6 +58,21 @@ function visibleText(fixture: ComponentFixture<unknown>): string {
   return ((fixture.nativeElement as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim();
 }
 
+/** Form controls with no name a screen reader could announce (no label, aria-label, or aria-labelledby). */
+function unnamedControls(root: HTMLElement): string[] {
+  const SKIPPED_INPUT_TYPES = ['hidden', 'button', 'submit', 'reset', 'image'];
+  const controls = Array.from(root.querySelectorAll<HTMLElement>('input, select, textarea')).filter(
+    (el) => !(el instanceof HTMLInputElement && SKIPPED_INPUT_TYPES.includes(el.type)),
+  );
+  return controls
+    .filter((el) => {
+      if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) return false;
+      if (el.id && root.querySelector(`label[for="${el.id}"]`)) return false;
+      return !el.closest('label');
+    })
+    .map((el) => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}.${el.className}`);
+}
+
 function expectNoBrokenText(text: string, label: string): void {
   for (const token of BAD_TOKENS) {
     expect(text.includes(token)).withContext(`${label} shows "${token}"`).toBeFalse();
@@ -110,6 +125,23 @@ describe('Every screen opens cleanly', () => {
           const heading = (fixture.nativeElement as HTMLElement).querySelector('.fp-page-title');
           expect(heading?.textContent?.trim()).withContext(`${screen.name} title`).toBe(screen.title);
         }
+        fixture.destroy();
+      });
+    }
+
+    const NAMED_CONTROL_SCREENS: { name: string; component: Type<unknown> }[] = [
+      { name: 'Today', component: TodayComponent },
+      { name: 'My Tasks', component: MyTasksComponent },
+      { name: 'Projects and Tasks', component: ProjectsComponent },
+      { name: 'Settings', component: SettingsComponent },
+    ];
+    for (const screen of NAMED_CONTROL_SCREENS) {
+      it(`${screen.name}: every field and filter has a name a screen reader can announce`, async () => {
+        const fixture = TestBed.createComponent(screen.component);
+        await settle(fixture);
+        expect(unnamedControls(fixture.nativeElement as HTMLElement))
+          .withContext(`${screen.name} unnamed controls`)
+          .toEqual([]);
         fixture.destroy();
       });
     }

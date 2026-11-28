@@ -3,7 +3,7 @@ import { PreferencesService } from './preferences.service';
 
 const KEY = 'flowpart.preferences.v1';
 
-describe('PreferencesService (Simple and Advanced mode)', () => {
+describe('PreferencesService (Insights setting and old menu conversion)', () => {
   function create(): PreferencesService {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({});
@@ -13,39 +13,79 @@ describe('PreferencesService (Simple and Advanced mode)', () => {
   beforeEach(() => localStorage.removeItem(KEY));
   afterAll(() => localStorage.removeItem(KEY));
 
-  it('starts a new user in Simple mode with the welcome screen still to do', () => {
+  it('starts a new user with Insights closed and the welcome screen still to do', () => {
     const prefs = create().prefs();
-    expect(prefs.experienceMode).toBe('simple');
+    expect(prefs.insightsOpen).toBeFalse();
     expect(prefs.onboardingDone).toBeFalse();
     expect(prefs.audience).toBeNull();
     expect(prefs.remindersEnabled).toBeFalse();
     expect(prefs.lastReminderOn).toBeNull();
   });
 
-  it('keeps existing users in Advanced mode so they do not lose their pages', () => {
+  it('opens Insights for settings saved before the Simple menu existed, so no page disappears', () => {
     localStorage.setItem(KEY, JSON.stringify({ sidebarCollapsed: true, lastActiveProjectId: 'abc' }));
     const prefs = create().prefs();
-    expect(prefs.experienceMode).toBe('advanced');
+    expect(prefs.insightsOpen).toBeTrue();
     expect(prefs.sidebarCollapsed).toBeTrue();
     expect(prefs.lastActiveProjectId).toBe('abc');
   });
 
-  it('respects a mode that was saved', () => {
+  it('converts a saved Advanced menu into Insights open', () => {
+    localStorage.setItem(KEY, JSON.stringify({ experienceMode: 'advanced' }));
+    expect(create().prefs().insightsOpen).toBeTrue();
+  });
+
+  it('converts a saved Simple menu into Insights closed', () => {
     localStorage.setItem(KEY, JSON.stringify({ experienceMode: 'simple', sidebarCollapsed: false }));
-    expect(create().prefs().experienceMode).toBe('simple');
+    expect(create().prefs().insightsOpen).toBeFalse();
+  });
+
+  it('keeps a saved Insights choice over the old menu value', () => {
+    localStorage.setItem(KEY, JSON.stringify({ experienceMode: 'simple', insightsOpen: true }));
+    expect(create().prefs().insightsOpen).toBeTrue();
+  });
+
+  it('drops the old menu value once settings are saved again', () => {
+    localStorage.setItem(KEY, JSON.stringify({ experienceMode: 'advanced' }));
+    const service = create();
+    service.update({ audience: 'work' });
+    const stored = JSON.parse(localStorage.getItem(KEY) as string);
+    expect(stored.experienceMode).toBeUndefined();
+    expect(stored.insightsOpen).toBeTrue();
+    expect(create().prefs().insightsOpen).toBeTrue();
+  });
+
+  it('toggles Insights and saves the change', () => {
+    const service = create();
+    service.toggleInsights();
+    expect(service.prefs().insightsOpen).toBeTrue();
+    expect(create().prefs().insightsOpen).toBeTrue();
+    service.toggleInsights();
+    expect(service.prefs().insightsOpen).toBeFalse();
   });
 
   it('saves changes so they survive a reload', () => {
-    create().update({ experienceMode: 'advanced', audience: 'work', onboardingDone: true });
+    create().update({ audience: 'work', onboardingDone: true, insightsOpen: true });
     const reloaded = create().prefs();
-    expect(reloaded.experienceMode).toBe('advanced');
     expect(reloaded.audience).toBe('work');
     expect(reloaded.onboardingDone).toBeTrue();
+    expect(reloaded.insightsOpen).toBeTrue();
   });
 
-  it('recovers from damaged saved data', () => {
+  it('falls back to defaults when saved data is damaged, and logs why', () => {
+    const warn = spyOn(console, 'warn');
     localStorage.setItem(KEY, '{not json');
     const prefs = create().prefs();
-    expect(prefs.experienceMode).toBe('simple');
+    expect(prefs.insightsOpen).toBeFalse();
+    expect(warn).toHaveBeenCalledWith(jasmine.stringMatching('could not be read'), jasmine.anything());
+  });
+
+  it('still applies a change when the browser refuses to save it, and logs the failure', () => {
+    const service = create();
+    const warn = spyOn(console, 'warn');
+    spyOn(Storage.prototype, 'setItem').and.throwError('quota exceeded');
+    service.update({ audience: 'student' });
+    expect(service.prefs().audience).toBe('student');
+    expect(warn).toHaveBeenCalledWith(jasmine.stringMatching('could not be saved'), jasmine.anything());
   });
 });

@@ -9,9 +9,10 @@ import {
 } from './help-lessons.util';
 
 describe('Help lessons', () => {
-  it('teaches every part of the everyday app and one advanced tool', () => {
+  it('teaches every part of the app in one list, with no separate advanced lessons', () => {
     expect(HELP_LESSONS.length).toBe(10);
-    expect(HELP_LESSONS.filter((l) => l.advanced).map((l) => l.id)).toEqual(['timeline']);
+    expect(HELP_LESSONS.map((l) => l.id)).toContain('modes');
+    expect(HELP_LESSONS.map((l) => l.id)).toContain('timeline');
   });
 
   it('has a unique id and a unique animated picture for every lesson', () => {

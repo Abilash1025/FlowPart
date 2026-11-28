@@ -98,11 +98,12 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
               type="search"
               class="fp-input"
               placeholder="Filter projects by name, owner, or tag..."
+              aria-label="Filter projects"
               [(ngModel)]="filterText"
             />
           </div>
           <div class="col-6 col-md-3">
-            <select class="fp-select" [(ngModel)]="statusFilter">
+            <select class="fp-select" [(ngModel)]="statusFilter" aria-label="Filter by status">
               <option value="all">All Statuses</option>
               <option value="planning">Planning</option>
               <option value="active">Active</option>
@@ -113,7 +114,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
             </select>
           </div>
           <div class="col-6 col-md-4">
-            <select class="fp-select" [(ngModel)]="sortBy">
+            <select class="fp-select" [(ngModel)]="sortBy" aria-label="Sort projects">
               <option value="updated">Sort: Recently Updated</option>
               <option value="name">Sort: Project Name (A–Z)</option>
               <option value="target">Sort: Target Completion Date</option>
@@ -239,7 +240,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
               <div class="pt-2" style="border-top: 1px solid var(--fp-border)">
                 <label class="fp-label">Add Phase</label>
                 <div class="d-flex gap-2">
-                  <input type="text" class="fp-input" [(ngModel)]="newPhaseName" placeholder="e.g., 5. Hypercare" />
+                  <input type="text" class="fp-input" [(ngModel)]="newPhaseName" placeholder="e.g., 5. Hypercare" aria-label="New phase name" />
                   <button type="button" class="fp-btn fp-btn-primary" (click)="addPhase()">Add</button>
                 </div>
               </div>
@@ -254,12 +255,12 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
             <div class="fp-card-body d-flex flex-column gap-2">
               <div>
                 <label class="fp-label">Task Name</label>
-                <input type="text" class="fp-input" [(ngModel)]="newTask.name" placeholder="Task title..." />
+                <input type="text" class="fp-input" [(ngModel)]="newTask.name" placeholder="Task title..." aria-label="New task name" />
               </div>
               <div class="row g-2">
                 <div class="col-6">
                   <label class="fp-label">Phase</label>
-                  <select class="fp-select" [(ngModel)]="newTask.phaseId">
+                  <select class="fp-select" [(ngModel)]="newTask.phaseId" aria-label="Phase for the new task">
                     <option value="">Unassigned</option>
                     @for (ph of proj.phases; track ph.id) {
                       <option [value]="ph.id">{{ ph.name }}</option>
@@ -268,7 +269,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 </div>
                 <div class="col-6">
                   <label class="fp-label">Priority</label>
-                  <select class="fp-select" [(ngModel)]="newTask.priority">
+                  <select class="fp-select" [(ngModel)]="newTask.priority" aria-label="Priority for the new task">
                     <option value="low">Low</option>
                     <option value="medium">Medium</option>
                     <option value="high">High</option>
@@ -277,15 +278,15 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 </div>
                 <div class="col-6">
                   <label class="fp-label">Start Date</label>
-                  <input type="date" class="fp-input" [(ngModel)]="newTask.startDate" />
+                  <input type="date" class="fp-input" [(ngModel)]="newTask.startDate" aria-label="New task start date" />
                 </div>
                 <div class="col-6">
                   <label class="fp-label">Duration (Days)</label>
-                  <input type="number" min="1" max="365" class="fp-input" [(ngModel)]="newTask.durationDays" />
+                  <input type="number" min="1" max="365" class="fp-input" [(ngModel)]="newTask.durationDays" aria-label="New task duration in days" />
                 </div>
                 <div class="col-12">
                   <label class="fp-label">Assigned Resource</label>
-                  <select class="fp-select" [(ngModel)]="newTask.resourceId">
+                  <select class="fp-select" [(ngModel)]="newTask.resourceId" aria-label="Owner for the new task">
                     <option value="">None</option>
                     @for (res of proj.resources; track res.id) {
                       <option [value]="res.id">{{ res.name }}</option>
@@ -332,6 +333,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                           class="fp-input"
                           style="min-width: 170px; padding: 4px 8px"
                           [ngModel]="task.name"
+                          aria-label="Task name"
                           (change)="patchTask(task.id, { name: $any($event.target).value })"
                         />
                       </td>
@@ -340,6 +342,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                           class="fp-select"
                           style="min-width: 130px; padding: 4px 8px"
                           [ngModel]="task.phaseId || ''"
+                          aria-label="Phase of this task"
                           (ngModelChange)="patchTask(task.id, { phaseId: $event || undefined })"
                         >
                           <option value="">—</option>
@@ -353,6 +356,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                           class="fp-select"
                           style="min-width: 115px; padding: 4px 8px"
                           [ngModel]="task.status"
+                          aria-label="Status of this task"
                           (ngModelChange)="onTaskStatusChange(task, $event)"
                         >
                           <option value="todo">To Do</option>
@@ -409,6 +413,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                       <input
                         type="checkbox"
                         [checked]="ms.completed"
+                        [attr.aria-label]="'Mark ' + ms.name + ' as done'"
                         (change)="toggleMilestone(ms)"
                       />
                       <div>
@@ -425,10 +430,10 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
 
               <div class="row g-2 pt-2" style="border-top: 1px solid var(--fp-border)">
                 <div class="col-7">
-                  <input type="text" class="fp-input" [(ngModel)]="newMilestoneName" placeholder="Milestone name..." />
+                  <input type="text" class="fp-input" [(ngModel)]="newMilestoneName" placeholder="Milestone name..." aria-label="New milestone name" />
                 </div>
                 <div class="col-5">
-                  <input type="date" class="fp-input" [(ngModel)]="newMilestoneDate" />
+                  <input type="date" class="fp-input" [(ngModel)]="newMilestoneDate" aria-label="New milestone date" />
                 </div>
                 <div class="col-12">
                   <button type="button" class="fp-btn fp-btn-primary w-100" (click)="addMilestone()">Add Milestone</button>
@@ -456,6 +461,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                       class="fp-select"
                       style="width: auto; padding: 3px 8px"
                       [ngModel]="del.status"
+                      aria-label="Deliverable status"
                       (ngModelChange)="updateDeliverableStatus(del.id, $event)"
                     >
                       <option value="draft">Draft</option>
@@ -468,7 +474,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
               </div>
 
               <div class="d-flex gap-2 mb-4">
-                <input type="text" class="fp-input" [(ngModel)]="newDeliverableName" placeholder="New deliverable title..." />
+                <input type="text" class="fp-input" [(ngModel)]="newDeliverableName" placeholder="New deliverable title..." aria-label="New deliverable title" />
                 <button type="button" class="fp-btn fp-btn-primary" (click)="addDeliverable()">Add</button>
               </div>
 
@@ -504,15 +510,15 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
               <div class="row g-3">
                 <div class="col-12 col-md-8">
                   <label class="fp-label">Project Name</label>
-                  <input type="text" class="fp-input" [(ngModel)]="editForm.name" />
+                  <input type="text" class="fp-input" [(ngModel)]="editForm.name" aria-label="Project name" />
                 </div>
                 <div class="col-12 col-md-4">
                   <label class="fp-label">Owner</label>
-                  <input type="text" class="fp-input" [(ngModel)]="editForm.owner" />
+                  <input type="text" class="fp-input" [(ngModel)]="editForm.owner" aria-label="Project owner" />
                 </div>
                 <div class="col-12 col-md-4">
                   <label class="fp-label">Category</label>
-                  <select class="fp-select" [(ngModel)]="editForm.category">
+                  <select class="fp-select" [(ngModel)]="editForm.category" aria-label="Project category">
                     <option value="Software Development">Software Development</option>
                     <option value="Business Process Implementation">Business Process Implementation</option>
                     <option value="Product Launch">Product Launch</option>
@@ -522,7 +528,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 </div>
                 <div class="col-6 col-md-4">
                   <label class="fp-label">Status</label>
-                  <select class="fp-select" [(ngModel)]="editForm.status">
+                  <select class="fp-select" [(ngModel)]="editForm.status" aria-label="Project status">
                     <option value="planning">Planning</option>
                     <option value="active">Active</option>
                     <option value="delayed">Delayed</option>
@@ -532,7 +538,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 </div>
                 <div class="col-6 col-md-4">
                   <label class="fp-label">Priority</label>
-                  <select class="fp-select" [(ngModel)]="editForm.priority">
+                  <select class="fp-select" [(ngModel)]="editForm.priority" aria-label="Project priority">
                     <option value="low">Low</option>
                     <option value="medium">Medium</option>
                     <option value="high">High</option>
@@ -541,15 +547,15 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 </div>
                 <div class="col-6">
                   <label class="fp-label">Start Date</label>
-                  <input type="date" class="fp-input" [(ngModel)]="editForm.startDate" />
+                  <input type="date" class="fp-input" [(ngModel)]="editForm.startDate" aria-label="Project start date" />
                 </div>
                 <div class="col-6">
                   <label class="fp-label">Target Completion Date</label>
-                  <input type="date" class="fp-input" [(ngModel)]="editForm.targetCompletionDate" />
+                  <input type="date" class="fp-input" [(ngModel)]="editForm.targetCompletionDate" aria-label="Target completion date" />
                 </div>
                 <div class="col-12">
                   <label class="fp-label">Tags (comma separated)</label>
-                  <input type="text" class="fp-input" [(ngModel)]="editForm.tagsCsv" />
+                  <input type="text" class="fp-input" [(ngModel)]="editForm.tagsCsv" aria-label="Project tags, separated by commas" />
                 </div>
                 <div class="col-12">
                   <label class="fp-label">Description</label>
@@ -580,7 +586,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
             </div>
             <div class="fp-card-body">
               <div class="d-flex gap-2 mb-3">
-                <input type="text" class="fp-input" [(ngModel)]="snapshotLabel" placeholder="Snapshot label (e.g., Pre-replan)..." />
+                <input type="text" class="fp-input" [(ngModel)]="snapshotLabel" placeholder="Snapshot label (e.g., Pre-replan)..." aria-label="Snapshot label" />
                 <button type="button" class="fp-btn fp-btn-primary" (click)="saveVersionSnapshot()">Capture</button>
               </div>
 

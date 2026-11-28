@@ -43,12 +43,12 @@ describe('OnboardingComponent (first-run screen)', () => {
     expect(query(fixture, '.fp-ob')).toBeNull();
   });
 
-  it('sets up a student in Simple mode, opens Today and offers a starter plan', async () => {
+  it('sets up a student with Insights closed, opens Today and offers a starter plan', async () => {
     const navigate = spyOn(router, 'navigateByUrl').and.resolveTo(true);
     choice(0).click();
     await settle(fixture);
     expect(prefs.prefs().audience).toBe('student');
-    expect(prefs.prefs().experienceMode).toBe('simple');
+    expect(prefs.prefs().insightsOpen).toBeFalse();
     expect(prefs.prefs().onboardingDone).toBeTrue();
     expect(navigate).toHaveBeenCalledWith('/today');
     expect(state.createProjectModalOpen()).toBeTrue();
@@ -56,22 +56,22 @@ describe('OnboardingComponent (first-run screen)', () => {
     expect(query(fixture, '.fp-ob')).toBeNull();
   });
 
-  it('sets up a working person in Simple mode with the weekly plan', async () => {
+  it('sets up a working person with Insights closed and the weekly plan', async () => {
     spyOn(router, 'navigateByUrl').and.resolveTo(true);
     choice(1).click();
     await settle(fixture);
     expect(prefs.prefs().audience).toBe('work');
-    expect(prefs.prefs().experienceMode).toBe('simple');
+    expect(prefs.prefs().insightsOpen).toBeFalse();
     expect(state.createProjectPreselect()).toBe('work-weekly-plan');
   });
 
-  it('sets up a project manager in Advanced mode on the dashboard', async () => {
+  it('sets up a project manager with Insights open, still landing on Today', async () => {
     const navigate = spyOn(router, 'navigateByUrl').and.resolveTo(true);
     choice(2).click();
     await settle(fixture);
     expect(prefs.prefs().audience).toBe('manager');
-    expect(prefs.prefs().experienceMode).toBe('advanced');
-    expect(navigate).toHaveBeenCalledWith('/dashboard');
+    expect(prefs.prefs().insightsOpen).toBeTrue();
+    expect(navigate).toHaveBeenCalledWith('/today');
   });
 
   it('does not open the create dialog when projects already exist', async () => {

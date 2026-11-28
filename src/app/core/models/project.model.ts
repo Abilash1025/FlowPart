@@ -391,8 +391,8 @@ export interface AppPreferences {
   compactDensity: boolean;
   /** True once the user hides the "Getting started" checklist on the dashboard. */
   dismissedGettingStarted: boolean;
-  /** Simple hides advanced planning tools. Nothing is lost when you switch. */
-  experienceMode: ExperienceMode;
+  /** Whether the Insights group in the sidebar is open. Insights tools are always available. */
+  insightsOpen: boolean;
   /** Who the user said they are during first-run setup. */
   audience: UserAudience | null;
   /** True once the first-run setup has been completed or skipped. */
@@ -403,5 +403,4 @@ export interface AppPreferences {
   lastReminderOn: string | null;
 }
 
-export type ExperienceMode = 'simple' | 'advanced';
 export type UserAudience = 'student' | 'work' | 'manager';

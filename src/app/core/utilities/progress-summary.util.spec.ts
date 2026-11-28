@@ -53,6 +53,12 @@ describe('Progress summary', () => {
     expect(summariseProgress(rows(p), NOW).doneToday).toBe(1);
   });
 
+  it('counts a task finished just after midnight as finished today, in the user timezone', () => {
+    // Finish times are saved in UTC; the day must be read in the user's own timezone.
+    const p = build(['Late night'], { 'Late night': new Date(2026, 11, 2, 0, 30) });
+    expect(summariseProgress(rows(p), new Date(2026, 11, 2, 9, 0)).doneToday).toBe(1);
+  });
+
   describe('streak', () => {
     it('is zero when nothing was finished recently', () => {
       expect(summariseProgress(rows(build(['A'])), NOW).streakDays).toBe(0);

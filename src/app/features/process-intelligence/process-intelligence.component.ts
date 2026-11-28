@@ -162,7 +162,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
         <p class="fp-subtitle" style="max-width: 520px">
           Upload a CSV containing Case ID, Activity Name, Start Timestamp, and End Timestamp — or click "Load Sample Log" to inspect multi-case bottleneck and rework analytics immediately.
         </p>
-        <div class="d-flex gap-2 mt-2">
+        <div class="d-flex flex-wrap gap-2 mt-2">
           <button type="button" class="fp-btn fp-btn-primary" (click)="loadBuiltInSample()">
             Load Sample Execution Log
           </button>

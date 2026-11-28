@@ -24,24 +24,25 @@ import {
           Short animated lessons. Pick one on the left, or play the whole tour and sit back.
         </p>
       </div>
-      <div class="d-flex align-items-center gap-2">
-        @if (touring()) {
-          <button type="button" class="fp-btn" (click)="stopTour()">
-            <app-icon name="square" [size]="14" />
-            <span>Stop tour</span>
-          </button>
-        } @else {
-          <button type="button" class="fp-btn fp-btn-primary" (click)="startTour()">
-            <app-icon name="play" [size]="14" />
-            <span>Play the whole tour</span>
-          </button>
-        }
-      </div>
     </div>
 
     <div class="row g-3">
-      <div class="col-12 col-lg-4 col-xl-3">
-        <nav class="fp-hc-list fp-card" aria-label="Lessons">
+      <div class="col-12 col-lg-4 col-xl-3 fp-hc-side">
+        <!-- The tour button and the lesson picker stay in view while the lesson text scrolls. -->
+        <nav class="fp-hc-list fp-card" aria-label="Lessons and tour">
+          <div class="fp-hc-tour">
+            @if (touring()) {
+              <button type="button" class="fp-btn w-100" (click)="stopTour()">
+                <app-icon name="square" [size]="14" />
+                <span>Stop tour</span>
+              </button>
+            } @else {
+              <button type="button" class="fp-btn fp-btn-primary w-100" (click)="startTour()">
+                <app-icon name="play" [size]="14" />
+                <span>Play the whole tour</span>
+              </button>
+            }
+          </div>
           <ol>
             @for (l of lessons; track l.id; let i = $index) {
               <li>
@@ -56,18 +57,12 @@ import {
                   <span class="fp-hc-num">{{ i + 1 }}</span>
                   <span class="fp-hc-text">
                     <strong>{{ l.title }}</strong>
-                    @if (l.advanced) {
-                      <small>Advanced</small>
-                    }
                   </span>
                 </button>
               </li>
             }
           </ol>
         </nav>
-        <p class="fp-hc-more">
-          Need a quick reminder on any page? Press the <strong>Help</strong> button at the top right.
-        </p>
       </div>
 
       <div class="col-12 col-lg-8 col-xl-9">
@@ -107,9 +102,6 @@ import {
           <div class="fp-hc-body" aria-live="polite">
             <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
               <h2 id="fp-hc-title" class="fp-section-title m-0">{{ lesson().title }}</h2>
-              @if (lesson().advanced) {
-                <span class="fp-badge fp-badge-primary">Advanced</span>
-              }
             </div>
             <p class="fp-hc-summary">{{ lesson().summary }}</p>
             <ol class="fp-hc-steps">
@@ -136,6 +128,9 @@ import {
             </div>
           </div>
         </section>
+        <p class="fp-hc-more">
+          Need a quick reminder on any page? Press the <strong>Help</strong> button at the top right.
+        </p>
         @if (reducedMotion) {
           <p class="fp-hc-more">
             Your device asks for less motion, so the pictures are shown still. Every lesson works the same way.
@@ -147,7 +142,13 @@ import {
   styles: [
     `
       .fp-hc-list {
-        padding: 10px;
+        padding: 8px;
+        position: sticky;
+        top: 96px;
+        align-self: start;
+      }
+      .fp-hc-tour {
+        margin-bottom: 8px;
       }
       .fp-hc-list ol {
         list-style: none;
@@ -155,7 +156,7 @@ import {
         padding: 0;
         display: flex;
         flex-direction: column;
-        gap: 2px;
+        gap: 1px;
       }
       .fp-hc-item {
         width: 100%;
@@ -163,7 +164,7 @@ import {
         align-items: center;
         gap: 10px;
         text-align: left;
-        padding: 9px 10px;
+        padding: 5px 8px;
         border: 1px solid transparent;
         border-radius: 12px;
         background: transparent;
@@ -182,8 +183,8 @@ import {
         color: var(--fp-primary);
       }
       .fp-hc-num {
-        width: 26px;
-        height: 26px;
+        width: 22px;
+        height: 22px;
         flex-shrink: 0;
         border-radius: 50%;
         display: inline-flex;
@@ -320,6 +321,49 @@ import {
         color: var(--fp-primary-dark);
         font-size: 13px;
       }
+      /* Phones and tablets: the tour button and all ten lesson numbers form one compact strip
+         that stays at the top while the lesson text scrolls. The titles are hidden visually but
+         stay in the accessibility tree. */
+      @media (max-width: 991.98px) {
+        /* The column is pinned, not the card inside it: the page row is as tall as the whole lesson,
+           so the strip can stay at the top all the way down. */
+        .fp-hc-side {
+          position: sticky;
+          top: 8px;
+          z-index: 5;
+        }
+        .fp-hc-list {
+          position: static;
+          padding: 8px;
+          box-shadow: 0 8px 18px rgba(41, 36, 36, 0.08);
+        }
+        .fp-hc-list ol {
+          display: grid;
+          grid-template-columns: repeat(10, minmax(0, 1fr));
+          gap: 4px;
+        }
+        .fp-hc-item {
+          position: relative;
+          justify-content: center;
+          padding: 2px 0;
+        }
+        .fp-hc-item .fp-hc-text {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          margin: -1px;
+          overflow: hidden;
+          clip: rect(0 0 0 0);
+          white-space: nowrap;
+          border: 0;
+        }
+        .fp-hc-item .fp-hc-num {
+          width: 26px;
+          height: 26px;
+          font-size: 12px;
+        }
+      }
+
       @media (max-width: 575.98px) {
         .fp-hc-screen {
           height: 330px;

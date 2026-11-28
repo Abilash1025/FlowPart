@@ -96,8 +96,7 @@ describe('CreateProjectModalComponent (student, work and project plans)', () => 
     expect(state.createProjectModalOpen()).toBeFalse();
   });
 
-  it('opens the diagram workspace for a full project in Advanced mode', async () => {
-    prefs.update({ experienceMode: 'advanced' });
+  it('opens the diagram workspace for a full project', async () => {
     const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     await open('general-project');
     queryAll<HTMLButtonElement>(fixture, '.fp-modal-footer .fp-btn-primary')[0].click();

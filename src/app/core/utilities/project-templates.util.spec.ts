@@ -74,7 +74,7 @@ describe('Project templates', () => {
           }
         });
 
-        it('has a visual workspace diagram so the Advanced view is not empty', () => {
+        it('has a visual workspace diagram so the Diagrams view is not empty', () => {
           expect(project.workspace.nodes.length).toBeGreaterThan(0);
         });
         return;

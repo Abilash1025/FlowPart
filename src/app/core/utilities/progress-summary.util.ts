@@ -1,5 +1,5 @@
 import { addDays, endOfWeek, format, startOfWeek, subDays } from 'date-fns';
-import { isDone, TaskRow, toIsoDay } from './task-views.util';
+import { isDone, localDayOf, TaskRow, toIsoDay } from './task-views.util';
 
 export interface ProgressSummary {
   doneToday: number;
@@ -10,10 +10,6 @@ export interface ProgressSummary {
   streakDays: number;
   /** A short, friendly sentence. */
   headline: string;
-}
-
-function completedDay(row: TaskRow): string {
-  return (row.task.completedAt ?? '').slice(0, 10);
 }
 
 export function greetingFor(now: Date): string {
@@ -29,7 +25,7 @@ export function summariseProgress(rows: TaskRow[], now: Date): ProgressSummary {
   const weekStart = toIsoDay(startOfWeek(now, { weekStartsOn: 1 }));
   const weekEnd = toIsoDay(endOfWeek(now, { weekStartsOn: 1 }));
 
-  const doneToday = rows.filter((r) => isDone(r.task) && completedDay(r) === todayIso).length;
+  const doneToday = rows.filter((r) => isDone(r.task) && localDayOf(r.task.completedAt) === todayIso).length;
   const dueThisWeek = rows.filter((r) => {
     const due = r.task.dueDate.slice(0, 10);
     return due >= weekStart && due <= weekEnd;
@@ -37,7 +33,7 @@ export function summariseProgress(rows: TaskRow[], now: Date): ProgressSummary {
   const weekTotal = dueThisWeek.length;
   const weekDone = dueThisWeek.filter((r) => isDone(r.task)).length;
 
-  const completionDays = new Set(rows.filter((r) => isDone(r.task)).map(completedDay));
+  const completionDays = new Set(rows.filter((r) => isDone(r.task)).map((r) => localDayOf(r.task.completedAt)));
   let cursor = completionDays.has(todayIso) ? now : subDays(now, 1);
   let streakDays = 0;
   while (completionDays.has(toIsoDay(cursor))) {

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterOutlet } from '@angular/router';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { ExportService } from '../../core/services/export.service';
+import { LayoutStateService } from '../../core/services/layout-state.service';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { ProjectStateService } from '../../core/services/project-state.service';
 import { ReminderService } from '../../core/services/reminder.service';
@@ -18,6 +19,7 @@ import { TopbarComponent } from '../topbar/topbar.component';
 @Component({
   selector: 'app-workspace-shell',
   standalone: true,
+  host: { '(document:keydown.escape)': 'layout.closeMobileNav()' },
   imports: [
     RouterOutlet,
     SidebarComponent,
@@ -34,6 +36,9 @@ import { TopbarComponent } from '../topbar/topbar.component';
   template: `
     <div class="fp-shell">
       <app-sidebar />
+      @if (layout.mobileNavOpen()) {
+        <div class="fp-nav-scrim" (click)="layout.closeMobileNav()" aria-hidden="true"></div>
+      }
       <div class="fp-main-column">
         <app-topbar />
 
@@ -109,12 +114,24 @@ import { TopbarComponent } from '../topbar/topbar.component';
           padding: 14px;
         }
       }
+      .fp-nav-scrim {
+        position: fixed;
+        inset: 0;
+        background: rgba(41, 36, 36, 0.35);
+        z-index: 1030;
+      }
+      @media (min-width: 992px) {
+        .fp-nav-scrim {
+          display: none;
+        }
+      }
     `,
   ],
 })
 export class WorkspaceShellComponent {
   readonly state = inject(ProjectStateService);
   readonly prefs = inject(PreferencesService);
+  readonly layout = inject(LayoutStateService);
   private readonly exportService = inject(ExportService);
   /** Created here so the once-a-day reminder starts with the app. */
   readonly reminders = inject(ReminderService);

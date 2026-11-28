@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { FormsModule } from '@angular/forms';
 import { DialogService } from '../../core/services/dialog.service';
 import { ExportService } from '../../core/services/export.service';
-import { ExperienceMode, UserAudience } from '../../core/models/project.model';
+import { UserAudience } from '../../core/models/project.model';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { ProjectStateService } from '../../core/services/project-state.service';
 import { ReminderService } from '../../core/services/reminder.service';
@@ -29,14 +29,6 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
       </div>
       <div class="fp-card-body">
         <div class="row g-3">
-          <div class="col-12 col-md-4">
-            <label class="fp-label" for="set-mode">Menu</label>
-            <select #modeBox id="set-mode" class="fp-select" (change)="setMode(modeBox.value)">
-              <option value="simple" [selected]="prefs.prefs().experienceMode === 'simple'">Simple: everyday tools only</option>
-              <option value="advanced" [selected]="prefs.prefs().experienceMode === 'advanced'">Advanced: every planning tool</option>
-            </select>
-            <div class="mt-1" style="font-size: 12px; color: var(--fp-text-secondary)">Switching never deletes anything.</div>
-          </div>
           <div class="col-12 col-md-4">
             <label class="fp-label" for="set-audience">I am mostly</label>
             <select #audienceBox id="set-audience" class="fp-select" (change)="setAudience(audienceBox.value)">
@@ -150,15 +142,16 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
         <!-- Preferences & Keyboard Shortcuts -->
         <div class="fp-card mb-3">
           <div class="fp-card-header">
-            <h2 class="fp-section-title">Workspace Preferences (localStorage)</h2>
+            <h2 class="fp-section-title">Workspace preferences</h2>
           </div>
           <div class="fp-card-body d-flex flex-column gap-3">
             <div class="d-flex align-items-center justify-content-between">
               <div>
-                <div class="fw-semibold" style="font-size: 13px">Collapsed Left Navigation</div>
-                <div style="font-size: 12px; color: var(--fp-text-secondary)">Maximise horizontal canvas and Gantt timeline width</div>
+                <label for="set-icon-menu" class="fw-semibold m-0" style="font-size: 13px">Show the menu as icons only</label>
+                <div style="font-size: 12px; color: var(--fp-text-secondary)">Gives more room for diagrams and timelines on desktop</div>
               </div>
               <input
+                id="set-icon-menu"
                 type="checkbox"
                 [checked]="prefs.prefs().sidebarCollapsed"
                 (change)="prefs.update({ sidebarCollapsed: $any($event.target).checked })"
@@ -167,10 +160,11 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
 
             <div class="d-flex align-items-center justify-content-between">
               <div>
-                <div class="fw-semibold" style="font-size: 13px">Backup Reminder Cadence</div>
-                <div style="font-size: 12px; color: var(--fp-text-secondary)">Show top reminder strip if backup is older than N days</div>
+                <label for="set-backup-cadence" class="fw-semibold m-0" style="font-size: 13px">Remind me to back up every</label>
+                <div style="font-size: 12px; color: var(--fp-text-secondary)">Shows a reminder at the top when your last backup is older than this</div>
               </div>
               <select
+                id="set-backup-cadence"
                 class="fp-select"
                 style="width: 140px"
                 [ngModel]="prefs.prefs().backupReminderIntervalDays"
@@ -210,11 +204,6 @@ export class SettingsComponent {
   private readonly dialog = inject(DialogService);
   private readonly toast = inject(ToastService);
   private readonly reminders = inject(ReminderService);
-
-  setMode(value: string): void {
-    const mode: ExperienceMode = value === 'advanced' ? 'advanced' : 'simple';
-    this.prefs.update({ experienceMode: mode });
-  }
 
   setAudience(value: string): void {
     const audience: UserAudience | null =

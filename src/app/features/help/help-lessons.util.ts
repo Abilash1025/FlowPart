@@ -22,8 +22,6 @@ export interface HelpLesson {
   /** Page to open for "Try it now". */
   tryRoute: string;
   tryLabel: string;
-  /** Advanced lessons cover the planning tools that Simple mode hides. */
-  advanced: boolean;
 }
 
 /** How long the guided tour stays on each lesson. */
@@ -43,7 +41,6 @@ export const HELP_LESSONS: HelpLesson[] = [
     demo: 'type',
     tryRoute: '/today',
     tryLabel: 'Add a task on Today',
-    advanced: false,
   },
   {
     id: 'finish-tasks',
@@ -58,7 +55,6 @@ export const HELP_LESSONS: HelpLesson[] = [
     demo: 'tick',
     tryRoute: '/my-tasks',
     tryLabel: 'Open My Tasks',
-    advanced: false,
   },
   {
     id: 'today',
@@ -73,7 +69,6 @@ export const HELP_LESSONS: HelpLesson[] = [
     demo: 'today',
     tryRoute: '/today',
     tryLabel: 'Go to Today',
-    advanced: false,
   },
   {
     id: 'board',
@@ -88,7 +83,6 @@ export const HELP_LESSONS: HelpLesson[] = [
     demo: 'board',
     tryRoute: '/my-tasks',
     tryLabel: 'Open the board',
-    advanced: false,
   },
   {
     id: 'calendar',
@@ -102,7 +96,6 @@ export const HELP_LESSONS: HelpLesson[] = [
     demo: 'calendar',
     tryRoute: '/my-tasks',
     tryLabel: 'Open the calendar',
-    advanced: false,
   },
   {
     id: 'focus',
@@ -117,7 +110,6 @@ export const HELP_LESSONS: HelpLesson[] = [
     demo: 'focus',
     tryRoute: '/today',
     tryLabel: 'Start a focus session',
-    advanced: false,
   },
   {
     id: 'starters',
@@ -132,22 +124,20 @@ export const HELP_LESSONS: HelpLesson[] = [
     demo: 'starters',
     tryRoute: '/projects',
     tryLabel: 'Open Projects',
-    advanced: false,
   },
   {
     id: 'modes',
-    title: 'Simple or Advanced',
-    summary: 'Simple shows only the everyday tools. Advanced adds timelines, risks, scenarios and more.',
+    title: 'Tasks, diagrams and insights',
+    summary: 'Overview, Tasks and Diagrams are always open. Insights holds the deeper analysis tools.',
     steps: [
-      'Find the Simple and Advanced switch at the bottom of the left menu.',
-      'Switch to Advanced when you want deeper planning tools.',
-      'Switch back any time. Nothing you made is ever deleted.',
+      'Overview at the top has the Dashboard, with all your projects at a glance.',
+      'Tasks holds Today, My Tasks and Projects. Diagrams holds the mind map, flowchart and timeline views.',
+      'Press Insights to open risks, resources and what-if tools. Press it again to hide them.',
     ],
-    tip: 'You can also change this in Settings under How you use FlowPart.',
+    tip: 'Opening an Insights page opens the group for you. Nothing is hidden or deleted.',
     demo: 'modes',
-    tryRoute: '/settings',
-    tryLabel: 'Open Settings',
-    advanced: false,
+    tryRoute: '/dashboard',
+    tryLabel: 'Open the Dashboard',
   },
   {
     id: 'backup',
@@ -162,7 +152,6 @@ export const HELP_LESSONS: HelpLesson[] = [
     demo: 'backup',
     tryRoute: '/reports',
     tryLabel: 'Open Reports',
-    advanced: false,
   },
   {
     id: 'timeline',
@@ -177,7 +166,6 @@ export const HELP_LESSONS: HelpLesson[] = [
     demo: 'timeline',
     tryRoute: '/timeline-planner',
     tryLabel: 'Open Timeline Planner',
-    advanced: true,
   },
 ];
 

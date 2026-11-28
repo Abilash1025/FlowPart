@@ -43,7 +43,7 @@ describe('Page help', () => {
 
   it('falls back to a welcome guide for unknown pages', () => {
     expect(helpForUrl('/not-a-page')).toBe(DEFAULT_PAGE_HELP);
-    expect(helpForUrl('')).toBe(PAGE_HELP['/dashboard']);
+    expect(helpForUrl('')).toBe(PAGE_HELP['/today']);
   });
 });
 

@@ -63,6 +63,22 @@ function day(value: string | undefined): string {
   return (value ?? '').slice(0, 10);
 }
 
+/**
+ * The calendar day (yyyy-MM-dd) a finish timestamp falls on in the user's own timezone.
+ * Timestamps are saved in UTC, so slicing the text would give yesterday's date for
+ * anything finished before the UTC day rolls over.
+ */
+export function localDayOf(timestamp: string | undefined): string {
+  if (!timestamp) return '';
+  const date = new Date(timestamp);
+  return Number.isNaN(date.getTime()) ? '' : toIsoDay(date);
+}
+
+/** The day a task belongs to in lists: when it was finished, or else when it is due. */
+function activityDay(task: ProjectTask): string {
+  return task.completedAt ? localDayOf(task.completedAt) : day(task.dueDate);
+}
+
 export function isDone(task: ProjectTask): boolean {
   return task.status === 'completed';
 }
@@ -97,7 +113,7 @@ export function groupForToday(rows: TaskRow[], today: Date): TodayGroups {
   for (const row of rows) {
     const due = day(row.task.dueDate);
     if (isDone(row.task)) {
-      if (day(row.task.completedAt) === todayIso) groups.doneToday.push(row);
+      if (localDayOf(row.task.completedAt) === todayIso) groups.doneToday.push(row);
       continue;
     }
     if (due < todayIso) groups.overdue.push(row);
@@ -138,9 +154,7 @@ export function groupForList(rows: TaskRow[], today: Date): ListGroup[] {
   for (const g of groups) {
     g.rows =
       g.key === 'done'
-        ? [...g.rows].sort((a, b) =>
-            day(b.task.completedAt ?? b.task.dueDate).localeCompare(day(a.task.completedAt ?? a.task.dueDate))
-          )
+        ? [...g.rows].sort((a, b) => activityDay(b.task).localeCompare(activityDay(a.task)))
         : sortRows(g.rows);
   }
   return groups.filter((g) => g.rows.length > 0);
@@ -177,9 +191,7 @@ export function buildBoard(rows: TaskRow[]): BoardColumn[] {
   }
   columns[0].rows = sortRows(columns[0].rows);
   columns[1].rows = sortRows(columns[1].rows);
-  columns[2].rows = [...columns[2].rows].sort((a, b) =>
-    day(b.task.completedAt ?? b.task.dueDate).localeCompare(day(a.task.completedAt ?? a.task.dueDate))
-  );
+  columns[2].rows = [...columns[2].rows].sort((a, b) => activityDay(b.task).localeCompare(activityDay(a.task)));
   return columns;
 }
 

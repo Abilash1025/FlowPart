@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { ExperienceMode, UserAudience } from '../../../core/models/project.model';
+import { UserAudience } from '../../../core/models/project.model';
 import { PreferencesService } from '../../../core/services/preferences.service';
 import { ProjectStateService } from '../../../core/services/project-state.service';
 import { IconComponent } from '../icon/icon.component';
@@ -10,9 +10,9 @@ interface Choice {
   title: string;
   description: string;
   icon: string;
-  mode: ExperienceMode;
+  /** Open the Insights group in the sidebar straight away. */
+  insightsOpen: boolean;
   starterTemplate: string;
-  home: string;
 }
 
 const CHOICES: Choice[] = [
@@ -21,31 +21,28 @@ const CHOICES: Choice[] = [
     title: 'I am a student',
     description: 'Assignments, exams and study plans, with a simple view of what is due.',
     icon: 'graduation-cap',
-    mode: 'simple',
+    insightsOpen: false,
     starterTemplate: 'student-assignment',
-    home: '/today',
   },
   {
     audience: 'work',
     title: 'I have a job',
     description: 'A weekly routine, to-dos, meeting follow-ups and small projects.',
     icon: 'briefcase-business',
-    mode: 'simple',
+    insightsOpen: false,
     starterTemplate: 'work-weekly-plan',
-    home: '/today',
   },
   {
     audience: 'manager',
     title: 'I run projects or a team',
     description: 'Everything: timelines, dependencies, risks, resources and reports.',
     icon: 'folder-kanban',
-    mode: 'advanced',
+    insightsOpen: true,
     starterTemplate: 'general-project',
-    home: '/dashboard',
   },
 ];
 
-/** First-run screen: asks who you are so the app can start in the right mode. */
+/** First-run screen: asks who you are so the menu opens with the right groups. */
 @Component({
   selector: 'app-onboarding',
   standalone: true,
@@ -77,7 +74,7 @@ const CHOICES: Choice[] = [
           </div>
 
           <div class="fp-ob-foot">
-            <span>You can switch between Simple and Advanced any time from the left menu.</span>
+            <span>Every tool stays in the left menu. Insights open when you need them.</span>
             <button type="button" class="fp-btn fp-btn-sm" (click)="skip()">Skip for now</button>
           </div>
         </div>
@@ -175,8 +172,8 @@ export class OnboardingComponent {
   readonly visible = computed(() => !this.prefs.prefs().onboardingDone);
 
   async choose(choice: Choice): Promise<void> {
-    this.prefs.update({ audience: choice.audience, experienceMode: choice.mode, onboardingDone: true });
-    await this.router.navigateByUrl(choice.home);
+    this.prefs.update({ audience: choice.audience, insightsOpen: choice.insightsOpen, onboardingDone: true });
+    await this.router.navigateByUrl('/today');
     if (this.state.projects().length === 0) {
       this.state.openCreateProjectModal(choice.starterTemplate);
     }
