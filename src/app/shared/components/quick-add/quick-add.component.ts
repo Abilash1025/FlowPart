@@ -91,13 +91,22 @@ import { IconComponent } from '../icon/icon.component';
       .fp-qa-input {
         flex: 1;
         min-width: 180px;
-        border: none;
+        border: 1.5px solid var(--fp-border-strong);
+        border-radius: var(--fp-radius-sm);
         outline: none;
-        background: transparent;
+        background: var(--fp-bg-main);
         font-size: 15px;
         font-weight: 600;
         color: var(--fp-text-primary);
-        padding: 6px 2px;
+        padding: 9px 12px;
+        transition: border-color 0.14s ease, box-shadow 0.14s ease;
+      }
+      .fp-qa-input:hover {
+        border-color: var(--fp-primary-border);
+      }
+      .fp-qa-input:focus {
+        border-color: var(--fp-primary);
+        box-shadow: 0 0 0 3px var(--fp-primary-soft);
       }
       .fp-qa-input::placeholder {
         color: var(--fp-text-muted);
