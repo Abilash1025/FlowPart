@@ -23,7 +23,7 @@ describe('SidebarComponent (Simple and Advanced menus)', () => {
   afterAll(() => localStorage.removeItem('flowpart.preferences.v1'));
 
   it('starts in Simple mode with only the everyday tools', () => {
-    expect(labels()).toEqual(['Today', 'My Tasks', 'Projects', 'Reports', 'Settings']);
+    expect(labels()).toEqual(['Today', 'My Tasks', 'Projects', 'Reports', 'How it works', 'Settings']);
     expect(text(fixture)).toContain('Plan your day');
   });
 
@@ -39,7 +39,7 @@ describe('SidebarComponent (Simple and Advanced menus)', () => {
     expect(labels()).toContain('Dashboard');
     expect(labels()).toContain('Timeline Planner');
     expect(labels()).toContain('Process Intelligence');
-    expect(labels().length).toBe(14);
+    expect(labels().length).toBe(15);
     expect(text(fixture)).toContain('Project Intelligence');
   });
 
@@ -50,7 +50,7 @@ describe('SidebarComponent (Simple and Advanced menus)', () => {
     expect(JSON.parse(localStorage.getItem('flowpart.preferences.v1') as string).experienceMode).toBe('advanced');
     modeButton('Simple').click();
     fixture.detectChanges();
-    expect(labels().length).toBe(5);
+    expect(labels().length).toBe(6);
   });
 
   it('marks which mode is active for screen readers', () => {

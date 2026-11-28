@@ -45,3 +45,7 @@ Thumbs.db
 /test-run*.log
 /test-run.clean.log
 /build-run.log
+
+# One-off helper scripts
+/expand-kf.cjs
+/rename-demo-classes.cjs

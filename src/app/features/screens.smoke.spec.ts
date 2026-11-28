@@ -5,6 +5,7 @@ import { flowPartDb } from '../core/database/flowpart.db';
 import { ProjectStateService } from '../core/services/project-state.service';
 import { DashboardComponent } from './dashboard/dashboard.component';
 import { DependencyExplorerComponent } from './dependency-explorer/dependency-explorer.component';
+import { HelpCenterComponent } from './help/help-center.component';
 import { LifecycleManagerComponent } from './lifecycle-manager/lifecycle-manager.component';
 import { MyTasksComponent } from './my-tasks/my-tasks.component';
 import { ProcessIntelligenceComponent } from './process-intelligence/process-intelligence.component';
@@ -28,6 +29,7 @@ interface ScreenCase {
 const SCREENS: ScreenCase[] = [
   { name: 'Today', component: TodayComponent, title: 'Today' },
   { name: 'My Tasks', component: MyTasksComponent, title: 'My Tasks' },
+  { name: 'How it works', component: HelpCenterComponent, title: 'How FlowPart works' },
   { name: 'Dashboard', component: DashboardComponent },
   { name: 'Projects and Tasks', component: ProjectsComponent, title: 'Projects and Tasks' },
   { name: 'Visual Workspace', component: VisualWorkspaceComponent },

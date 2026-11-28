@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, HostListener, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { HelpService } from '../../../core/services/help.service';
 import { helpForUrl } from '../../../core/utilities/guidance.util';
@@ -9,7 +9,7 @@ import { IconComponent } from '../icon/icon.component';
 @Component({
   selector: 'app-help-panel',
   standalone: true,
-  imports: [IconComponent],
+  imports: [RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (help.isOpen()) {
@@ -59,7 +59,10 @@ import { IconComponent } from '../icon/icon.component';
           </div>
 
           <div class="fp-modal-footer">
-            <span class="me-auto fp-subtitle">Your work saves automatically in this browser.</span>
+            <a routerLink="/help" class="fp-btn me-auto" (click)="help.close()">
+              <app-icon name="circle-play" [size]="14" />
+              <span>Watch the animated guide</span>
+            </a>
             <button type="button" class="fp-btn fp-btn-primary" (click)="help.close()">Got it</button>
           </div>
         </div>

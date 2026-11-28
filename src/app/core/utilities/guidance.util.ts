@@ -144,6 +144,16 @@ export const PAGE_HELP: Record<string, PageHelp> = {
       'Download a full backup now and then. Your data lives only in this browser.',
     ],
   },
+  '/help': {
+    title: 'How FlowPart works',
+    summary: 'Short animated lessons that show each part of FlowPart in action.',
+    steps: [
+      'Pick a lesson on the left to watch it play. Use Pause or Replay if you want a second look.',
+      'Press Play the whole tour to see every lesson in order without clicking.',
+      'Press the button under a lesson to try that feature for real.',
+    ],
+    tip: 'Use the left and right arrow keys to move between lessons.',
+  },
   '/settings': {
     title: 'Settings',
     summary: 'See how much space your projects use, restore a backup, or clear local data.',

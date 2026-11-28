@@ -32,6 +32,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/risk-analysis': 'Risk Analysis',
   '/process-intelligence': 'Process Intelligence',
   '/reports': 'Reports and Backups',
+  '/help': 'How it works',
   '/settings': 'Settings',
 };
 

@@ -331,6 +331,7 @@ export class SidebarComponent {
     { label: 'Risk Analysis', route: '/risk-analysis', icon: 'shield-alert', group: 'Analyse', advanced: true, hint: 'Rank what could go wrong' },
     { label: 'Process Intelligence', route: '/process-intelligence', icon: 'activity', group: 'Analyse', advanced: true, hint: 'Find bottlenecks from a CSV of past work' },
     { label: 'Reports', route: '/reports', icon: 'file-bar-chart-2', group: 'Share & settings', advanced: false, hint: 'Download PDF, CSV and image files' },
+    { label: 'How it works', route: '/help', icon: 'life-buoy', group: 'Share & settings', advanced: false, hint: 'Short animated lessons for every feature' },
     { label: 'Settings', route: '/settings', icon: 'settings', group: 'Share & settings', advanced: false, hint: 'Backups and local storage' },
   ];
 

@@ -95,6 +95,10 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'help',
+    loadComponent: () => import('./features/help/help-center.component').then((m) => m.HelpCenterComponent),
+  },
+  {
     path: 'settings',
     loadComponent: () =>
       import('./features/settings/settings.component').then(

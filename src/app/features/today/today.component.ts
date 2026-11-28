@@ -53,10 +53,16 @@ const STARTERS: Record<'student' | 'work' | 'manager' | 'mixed', StarterTemplate
         <h1 class="fp-page-title">Today</h1>
         <p class="fp-page-desc">{{ greeting() }}. It is {{ dateLabel() }}.</p>
       </div>
-      <a routerLink="/my-tasks" class="fp-btn">
-        <app-icon name="list-todo" [size]="15" />
-        <span>See all my tasks</span>
-      </a>
+      <div class="d-flex flex-wrap gap-2">
+        <a routerLink="/help" class="fp-btn">
+          <app-icon name="circle-play" [size]="15" />
+          <span>How it works</span>
+        </a>
+        <a routerLink="/my-tasks" class="fp-btn">
+          <app-icon name="list-todo" [size]="15" />
+          <span>See all my tasks</span>
+        </a>
+      </div>
     </div>
 
     <div class="row g-3">
