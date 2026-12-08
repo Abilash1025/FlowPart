@@ -141,6 +141,32 @@ import { IconComponent } from '../icon/icon.component';
         font-weight: 700;
         font-size: 11.5px;
       }
+      @media (max-width: 991.98px) {
+        .fp-qa-plus {
+          display: none;
+        }
+        .fp-qa-input {
+          flex: 1 1 100%;
+          min-width: 0;
+          font-size: 16px;
+          min-height: 48px;
+        }
+        .fp-qa-project {
+          flex: 1 1 100%;
+          max-width: none;
+          width: 100%;
+          min-height: 48px;
+          font-size: 16px;
+        }
+        .fp-qa-row > .fp-btn {
+          flex: 1 1 100%;
+          min-height: 48px;
+        }
+        .fp-qa-preview,
+        .fp-qa-tip {
+          margin-left: 0;
+        }
+      }
     `,
   ],
 })

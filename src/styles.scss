@@ -892,4 +892,10 @@ router-outlet + * {
     min-height: 40px;
     flex: 1 1 auto;
   }
+
+  input[type='checkbox'] {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--fp-primary);
+  }
 }

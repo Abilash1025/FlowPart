@@ -313,6 +313,30 @@ const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
         color: var(--fp-text-secondary);
         cursor: pointer;
       }
+      @media (max-width: 991.98px) {
+        .fp-mt-search {
+          width: 100%;
+          min-width: 0;
+          height: 48px;
+        }
+        .fp-mt-search-input {
+          font-size: 16px;
+        }
+        .fp-mt-select {
+          width: 100%;
+          max-width: none;
+          height: 48px;
+          font-size: 16px;
+        }
+        .fp-mt-check {
+          min-height: 44px;
+          font-size: 14px;
+        }
+        .fp-mt-check input {
+          width: 22px;
+          height: 22px;
+        }
+      }
       .fp-mt-group {
         margin-bottom: 20px;
       }

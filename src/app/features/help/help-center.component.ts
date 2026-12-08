@@ -468,10 +468,13 @@ import {
           white-space: nowrap;
           border: 0;
         }
+        .fp-hc-item {
+          min-height: 40px;
+        }
         .fp-hc-item .fp-hc-num {
-          width: 26px;
-          height: 26px;
-          font-size: 12px;
+          width: 32px;
+          height: 32px;
+          font-size: 13px;
         }
       }
 

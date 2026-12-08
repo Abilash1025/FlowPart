@@ -22,6 +22,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
 const ROUTE_TITLES: Record<string, string> = {
   '/today': 'Today',
   '/my-tasks': 'My Tasks',
+  '/more': 'More',
   '/dashboard': 'Dashboard',
   '/projects': 'Projects and Tasks',
   '/visual-workspace': 'Visual Workspace',
@@ -96,46 +97,46 @@ const ROUTE_TITLES: Record<string, string> = {
         </div>
       </div>
 
-      <div class="fp-topbar-right">
-        <!-- Global Search -->
-        <div class="fp-search-wrap">
-          <app-icon name="search" [size]="14" class="fp-search-icon" />
-          <input
-            type="search"
-            class="fp-search-input"
-            placeholder="Search projects, tasks, risks..."
-            [(ngModel)]="searchQuery"
-            (focus)="searchFocused.set(true)"
-            (input)="onSearchInput()"
-            aria-label="Global local search"
-          />
-          @if (searchFocused() && searchQuery.trim().length > 0) {
-            <div class="fp-search-popover">
-              @if (searchHits().length === 0) {
-                <div class="p-3 text-center" style="font-size: 12.5px; color: var(--fp-text-secondary)">
-                  No matching local entities for "{{ searchQuery }}"
-                </div>
-              } @else {
-                @for (hit of searchHits(); track $index) {
-                  <button
-                    type="button"
-                    class="fp-search-hit"
-                    (click)="openSearchHit(hit)"
-                  >
-                    <span class="fp-badge fp-badge-primary" style="font-size: 10px">{{ hit.entityType }}</span>
-                    <div class="flex-grow-1 text-start overflow-hidden">
-                      <div class="text-truncate fw-semibold" style="font-size: 12.5px">{{ hit.title }}</div>
-                      <div class="text-truncate" style="font-size: 11px; color: var(--fp-text-secondary)">{{ hit.subtitle }}</div>
-                    </div>
-                  </button>
-                }
+      <!-- Search sits as its own child so phones can put it on a second full-width row. -->
+      <div class="fp-search-wrap">
+        <app-icon name="search" [size]="14" class="fp-search-icon" />
+        <input
+          type="search"
+          class="fp-search-input"
+          placeholder="Search projects, tasks, risks..."
+          [(ngModel)]="searchQuery"
+          (focus)="searchFocused.set(true)"
+          (input)="onSearchInput()"
+          aria-label="Global local search"
+        />
+        @if (searchFocused() && searchQuery.trim().length > 0) {
+          <div class="fp-search-popover">
+            @if (searchHits().length === 0) {
+              <div class="p-3 text-center" style="font-size: 12.5px; color: var(--fp-text-secondary)">
+                No matching local entities for "{{ searchQuery }}"
+              </div>
+            } @else {
+              @for (hit of searchHits(); track $index) {
+                <button
+                  type="button"
+                  class="fp-search-hit"
+                  (click)="openSearchHit(hit)"
+                >
+                  <span class="fp-badge fp-badge-primary" style="font-size: 10px">{{ hit.entityType }}</span>
+                  <div class="flex-grow-1 text-start overflow-hidden">
+                    <div class="text-truncate fw-semibold" style="font-size: 12.5px">{{ hit.title }}</div>
+                    <div class="text-truncate" style="font-size: 11px; color: var(--fp-text-secondary)">{{ hit.subtitle }}</div>
+                  </div>
+                </button>
               }
-            </div>
-          }
-        </div>
+            }
+          </div>
+        }
+      </div>
 
-        <!-- Undo / Redo -->
-        <div class="d-flex align-items-center gap-1">
+      <div class="fp-topbar-right">
+        <!-- Undo / Redo / save / export: desktop only. Phones use Reports from More. -->
+        <div class="d-flex align-items-center gap-1 fp-topbar-desk-actions">
           <button
             type="button"
             class="fp-btn fp-btn-icon"
@@ -158,8 +159,7 @@ const ROUTE_TITLES: Record<string, string> = {
           </button>
         </div>
 
-        <!-- Save Status Indicator -->
-        <div class="fp-save-pill" [attr.data-status]="state.saveStatus()" title="Automatic IndexedDB persistence">
+        <div class="fp-save-pill fp-topbar-desk-actions" [attr.data-status]="state.saveStatus()" title="Automatic IndexedDB persistence">
           @if (state.saveStatus() === 'saving') {
             <app-icon name="loader" [size]="13" />
             <span class="d-none d-md-inline">Saving...</span>
@@ -172,8 +172,7 @@ const ROUTE_TITLES: Record<string, string> = {
           }
         </div>
 
-        <!-- Export Menu -->
-        <div class="position-relative">
+        <div class="position-relative fp-topbar-desk-actions">
           <button
             type="button"
             class="fp-btn fp-btn-sm"
@@ -281,6 +280,13 @@ const ROUTE_TITLES: Record<string, string> = {
         align-items: center;
         gap: 10px;
       }
+      .fp-topbar-left {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      .fp-topbar-right {
+        flex: 0 0 auto;
+      }
       .fp-breadcrumb {
         display: flex;
         align-items: center;
@@ -325,14 +331,12 @@ const ROUTE_TITLES: Record<string, string> = {
       .fp-search-wrap {
         position: relative;
         width: 230px;
+        flex: 0 0 auto;
       }
       .fp-menu-toggle {
         display: none;
       }
       @media (max-width: 992px) {
-        .fp-search-wrap {
-          width: 165px;
-        }
         .fp-breadcrumb {
           display: none;
         }
@@ -340,8 +344,7 @@ const ROUTE_TITLES: Record<string, string> = {
           display: none;
         }
       }
-      /* Small screens: the bar wraps onto two rows so nothing runs off the screen.
-         It scrolls away with the page instead of staying pinned, so it does not cover content. */
+      /* Phones: row 1 = menu + project + help; row 2 = search. Undo/export stay on desktop. */
       @media (max-width: 991.98px) {
         .fp-menu-toggle {
           display: inline-flex;
@@ -349,29 +352,54 @@ const ROUTE_TITLES: Record<string, string> = {
         .fp-topbar {
           position: static;
           height: auto;
-          flex-wrap: wrap;
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          grid-template-areas:
+            'left right'
+            'search search';
+          align-items: center;
+          column-gap: 8px;
+          row-gap: 8px;
           margin: 8px 10px 0;
-          padding: 10px 12px;
-          row-gap: 10px;
+          padding: 8px 10px;
           border-radius: 16px;
         }
         .fp-topbar-left {
-          flex: 1 1 100%;
+          grid-area: left;
           min-width: 0;
+          gap: 8px;
         }
         .fp-topbar-right {
-          flex: 1 1 100%;
-          flex-wrap: wrap;
-          justify-content: space-between;
+          grid-area: right;
+          gap: 6px;
         }
         .fp-search-wrap {
-          flex: 1 1 100%;
+          grid-area: search;
           width: 100%;
-          order: -1;
+          flex: none;
+        }
+        .fp-topbar-desk-actions {
+          display: none !important;
+        }
+        .fp-project-switcher {
+          flex: 1 1 auto;
+          min-width: 0;
         }
         .fp-project-select {
           max-width: 100%;
           min-width: 0;
+          flex: 1 1 auto;
+        }
+        .fp-search-input {
+          min-height: 44px;
+          font-size: 16px;
+          padding: 10px 12px 10px 36px;
+        }
+        .fp-search-popover {
+          left: 0;
+          right: 0;
+          width: auto;
+          max-width: none;
         }
       }
       .fp-search-icon {
