@@ -155,6 +155,15 @@ export const PAGE_HELP: Record<string, PageHelp> = {
     ],
     tip: 'Use the left and right arrow keys to move between lessons.',
   },
+  '/more': {
+    title: 'More',
+    summary: 'A phone-friendly menu for the screens that are not in the bottom tabs.',
+    steps: [
+      'Open Plan for the dashboard, timeline and lifecycle tools.',
+      'Open Insights for dependencies, scenarios, people, risks and process tools.',
+      'Open Share and settings for reports, How it works, and backups.',
+    ],
+  },
   '/settings': {
     title: 'Settings',
     summary: 'See how much space your projects use, restore a backup, or clear local data.',

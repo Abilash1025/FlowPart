@@ -866,6 +866,13 @@ type CanvasTool = 'select' | 'pan' | 'add-node' | 'connect' | 'annotate' | 'grou
         .fp-ws-body {
           grid-template-columns: 1fr;
           height: auto;
+          min-height: 0;
+        }
+        .fp-ws-toolbar {
+          gap: 6px;
+        }
+        .fp-tool-btn span {
+          display: none;
         }
         .fp-canvas-container {
           height: 500px;

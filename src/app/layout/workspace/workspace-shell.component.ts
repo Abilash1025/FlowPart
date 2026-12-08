@@ -13,6 +13,7 @@ import { OnboardingComponent } from '../../shared/components/onboarding/onboardi
 import { TaskDrawerComponent } from '../../shared/components/task-drawer/task-drawer.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { ToastContainerComponent } from '../../shared/components/toast-container/toast-container.component';
+import { MobileNavComponent } from '../mobile-nav/mobile-nav.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { TopbarComponent } from '../topbar/topbar.component';
 
@@ -23,6 +24,7 @@ import { TopbarComponent } from '../topbar/topbar.component';
   imports: [
     RouterOutlet,
     SidebarComponent,
+    MobileNavComponent,
     TopbarComponent,
     CreateProjectModalComponent,
     ConfirmDialogComponent,
@@ -65,6 +67,7 @@ import { TopbarComponent } from '../topbar/topbar.component';
           <router-outlet />
         </main>
       </div>
+      <app-mobile-nav />
     </div>
 
     <app-create-project-modal />
@@ -109,9 +112,16 @@ import { TopbarComponent } from '../topbar/topbar.component';
         padding: 24px 28px 40px;
         min-width: 0;
       }
-      @media (max-width: 768px) {
+      @media (max-width: 991.98px) {
+        .fp-shell {
+          overflow-x: clip;
+        }
         .fp-content-area {
-          padding: 14px;
+          padding: 12px 12px calc(96px + env(safe-area-inset-bottom, 0px));
+        }
+        .fp-backup-strip {
+          margin: 8px 10px 0;
+          padding: 10px 12px;
         }
       }
       .fp-nav-scrim {

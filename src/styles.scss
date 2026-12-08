@@ -832,3 +832,64 @@ router-outlet + * {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Phones: larger tap targets, 16px inputs (stops iOS zoom), and no sideways page scroll. */
+@media (max-width: 991.98px) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  .fp-page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .fp-page-title {
+    font-size: 26px;
+  }
+
+  .fp-page-desc {
+    font-size: 13.5px;
+  }
+
+  .fp-btn {
+    min-height: 44px;
+    padding: 10px 14px;
+    white-space: normal;
+  }
+
+  .fp-btn-sm {
+    min-height: 36px;
+  }
+
+  .fp-btn-icon {
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .fp-input,
+  .fp-select,
+  .fp-textarea {
+    min-height: 48px;
+    font-size: 16px;
+    padding: 10px 12px;
+  }
+
+  .fp-textarea {
+    min-height: 96px;
+  }
+
+  .fp-tabs {
+    width: 100%;
+  }
+
+  .fp-tab {
+    min-height: 40px;
+    flex: 1 1 auto;
+  }
+}

@@ -387,7 +387,16 @@ interface GanttRow {
       }
       @media (max-width: 768px) {
         .fp-gantt-shell {
-          grid-template-columns: 180px minmax(0, 1fr);
+          grid-template-columns: 140px minmax(0, 1fr);
+        }
+      }
+      @media (max-width: 575.98px) {
+        .fp-gantt-shell {
+          grid-template-columns: 112px minmax(0, 1fr);
+        }
+        .fp-gantt-left-row {
+          font-size: 11.5px;
+          padding: 0 8px;
         }
       }
       .fp-gantt-left {
