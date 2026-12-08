@@ -50,6 +50,7 @@
           },
           "configurations": {
             "production": {
+              "baseHref": "/FlowPart/",
               "budgets": [
                 {
                   "type": "initial",
