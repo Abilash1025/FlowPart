@@ -28,12 +28,7 @@ type NavGroup = 'Overview' | 'Tasks' | 'Diagrams' | 'Insights' | 'Share & settin
       <div class="fp-brand-header">
         <a [routerLink]="home" class="fp-brand-link" title="FlowPart: plan your work" (click)="layout.closeMobileNav()">
           <div class="fp-brand-mark" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <rect x="2.5" y="3" width="7" height="7" rx="2" fill="#FFFFFF" />
-              <rect x="14.5" y="3" width="7" height="7" rx="2" fill="#FFFFFF" fill-opacity="0.72" />
-              <rect x="8.5" y="14" width="7" height="7" rx="2" fill="#FFFFFF" />
-              <path d="M9.5 6.5H14.5M6 10V15.5C6 16.6 6.9 17.5 8 17.5H8.5M18 10V15.5C18 16.6 17.1 17.5 16 17.5H15.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
-            </svg>
+            <img src="brand/flowpart-icon.png" width="40" height="40" alt="" />
           </div>
           @if (!collapsed()) {
             <div class="fp-brand-text">
@@ -177,12 +172,17 @@ type NavGroup = 'Overview' | 'Tasks' | 'Diagrams' | 'Insights' | 'Share & settin
         width: 40px;
         height: 40px;
         border-radius: 13px;
-        background: var(--fp-grad-primary);
+        background: transparent;
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        box-shadow: 0 10px 22px rgba(79, 6, 6, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+        overflow: hidden;
+      }
+      .fp-brand-mark img {
+        width: 40px;
+        height: 40px;
+        display: block;
       }
       .fp-brand-text {
         display: flex;
